@@ -1,0 +1,3305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣藥籤文化體驗 — 心靈藥籤館</title>
+
+  <style>
+    /* =========================================================================
+       1. 全域色彩變數與基礎設定（100% 內嵌原生 CSS，無外部框架依賴）
+       ========================================================================= */
+    :root {
+      --bg-paper: #FDF6E9;
+      --bg-paper-mid: #FAECD3;
+      --bg-paper-deep: #F1D7AB;
+      --surface-card: #FFFBF2;
+      --border-gold: #E2C590;
+      --border-gold-dark: #C28626;
+
+      --temple-red: #A8201A;
+      --temple-red-light: #D62822;
+      --temple-red-dark: #690B08;
+      --temple-red-shadow: #4F0907;
+
+      --ink-title: #45170D;
+      --ink-body: #4A3327;
+      --ink-muted: #7C6050;
+      --tailo-brown: #8B4513;
+
+      --tag-bg: #FDEAEA;
+      --tag-border: #F2B9B6;
+      --tag-text: #9E1F1A;
+
+      --ok-bg: #ECFDF3;
+      --ok-border: #5FD398;
+      --ok-text: #065F46;
+
+      --warn-bg: #FFF8E1;
+      --warn-border: #EFC155;
+      --warn-text: #854D0E;
+
+      --fail-bg: #FEF0F0;
+      --fail-border: #F2A5A5;
+      --fail-text: #991B1B;
+
+      /* 統一繁體字型，確保桮、摵、抑、跋等台語漢字與一般漢字等高對齊 */
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+      --font-serif: "Noto Serif TC", "BiauKai", "DFKai-SB", "標楷體", "PingFang TC", "Microsoft JhengHei", serif;
+      --font-kai: "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "Noto Serif TC", "PingFang TC", serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      color: var(--ink-body);
+      background-color: var(--bg-paper);
+      background-image: linear-gradient(180deg, #FDF6E9 0%, #FAECD3 58%, #F1D7AB 100%);
+      -webkit-tap-highlight-color: transparent;
+      line-height: 1.75;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       2. 漢字水平對齊與台羅拼音定位系統（絕不使用原生 ruby）
+       ========================================================================= */
+    .tl-word {
+      display: inline;
+      position: relative;
+      font-size: inherit;
+      font-weight: inherit;
+      line-height: inherit;
+      letter-spacing: inherit;
+      vertical-align: baseline;
+    }
+
+    .tl-word::before {
+      content: attr(data-tl);
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-bottom: 1px;
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0;
+      color: var(--tailo-brown);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* 深紅按鈕上的台羅拼音改用暖金色以確保清晰可讀 */
+    .btn-cinnabar .tl-word::before {
+      color: #FDE8A8;
+      margin-bottom: 2px;
+    }
+
+    /* 含行內台羅標示的段落與標題給予足夠行高，避免重疊並保持漢字水平齊平 */
+    .has-tl {
+      line-height: 2.38;
+    }
+
+    .has-tl-heading {
+      line-height: 2.05;
+      padding-top: 10px;
+    }
+
+    /* 標題、結果徽章、小百科卡片專用：漢字與台羅獨立分行呈現 */
+    .tl-block-group {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .tl-block-hanzi {
+      display: inline-block;
+      font-family: var(--font-serif);
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: 0.04em;
+    }
+
+    .tl-block-pinyin {
+      display: inline-block;
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--tailo-brown);
+      background-color: rgba(255, 251, 242, 0.85);
+      border: 1px solid rgba(139, 69, 19, 0.25);
+      border-radius: 999px;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       3. 手繪風格台灣傳統廟宇全螢幕向量背景
+       ========================================================================= */
+    .temple-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background-color: #FDF6E9;
+      background-image: linear-gradient(180deg, #FDF6E9 0%, #F9E9C8 60%, #EED3A4 100%);
+    }
+
+    .temple-bg-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .temple-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at 50% 45%,
+        rgba(253, 246, 233, 0.74) 0%,
+        rgba(253, 246, 233, 0.56) 54%,
+        rgba(241, 215, 171, 0.26) 100%
+      );
+    }
+
+    .lantern-sway-left {
+      transform-origin: 142px 158px;
+      animation: lanternSway 4.8s ease-in-out infinite;
+    }
+
+    .lantern-sway-right {
+      transform-origin: 1298px 158px;
+      animation: lanternSway 5.4s ease-in-out infinite reverse;
+    }
+
+    @keyframes lanternSway {
+      0%, 100% { transform: rotate(-3.5deg); }
+      50% { transform: rotate(3.5deg); }
+    }
+
+    .cloud-drift-left {
+      animation: cloudDrift 26s ease-in-out infinite alternate;
+    }
+
+    .cloud-drift-right {
+      animation: cloudDrift 21s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes cloudDrift {
+      0% { transform: translateX(-20px); }
+      100% { transform: translateX(22px); }
+    }
+
+    .smoke-strand-1 { animation: smokeRise 5.4s ease-in-out infinite; }
+    .smoke-strand-2 { animation: smokeRise 6.6s ease-in-out 1.4s infinite; }
+    .smoke-strand-3 { animation: smokeRise 5.9s ease-in-out 2.8s infinite; }
+
+    @keyframes smokeRise {
+      0% { transform: translateY(12px) translateX(0px); opacity: 0; }
+      25% { opacity: 0.72; }
+      75% { opacity: 0.42; }
+      100% { transform: translateY(-54px) translateX(9px); opacity: 0; }
+    }
+
+    /* =========================================================================
+       4. 主架構與頂部固定功能列
+       ========================================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      width: 100%;
+      background-color: rgba(253, 246, 233, 0.93);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid rgba(201, 143, 46, 0.36);
+      box-shadow: 0 3px 12px rgba(100, 42, 16, 0.07);
+    }
+
+    .top-bar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: var(--ink-title);
+      letter-spacing: 0.06em;
+    }
+
+    .brand-seal {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #D62822 0%, #8E1512 100%);
+      color: #FFF6E0;
+      border: 1.5px solid #E8BA57;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.92rem;
+      font-weight: 900;
+      box-shadow: 0 2px 6px rgba(130, 20, 14, 0.25);
+    }
+
+    .top-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background-color: #FFFDF8;
+      border: 1.5px solid #DCBE88;
+      color: var(--ink-title);
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(114, 58, 22, 0.08);
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .tool-btn:hover {
+      background-color: #FFF1D6;
+      border-color: var(--border-gold-dark);
+      transform: translateY(-1px);
+    }
+
+    .tool-btn:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .tool-btn.sound-active {
+      background-color: #FCE9E8;
+      border-color: #E2A29E;
+      color: #8F1A15;
+    }
+
+    .main-container {
+      flex: 1;
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 16px 42px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================================
+       5. 四階段進度條
+       ========================================================================= */
+    .stepper-wrap {
+      width: 100%;
+      max-width: 780px;
+      margin-bottom: 18px;
+      padding: 14px 14px 12px;
+      border-radius: 20px;
+      background-color: rgba(255, 251, 242, 0.95);
+      border: 1.6px solid var(--border-gold);
+      box-shadow: 0 6px 18px rgba(105, 48, 18, 0.08);
+    }
+
+    .stepper-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stepper-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      opacity: 0.5;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .stepper-item.is-done {
+      opacity: 0.92;
+    }
+
+    .stepper-item.is-active {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+
+    .stepper-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.86rem;
+      background-color: #EFE0C3;
+      color: var(--ink-muted);
+      border: 2px solid #D8BC8C;
+    }
+
+    .stepper-item.is-active .stepper-dot {
+      background: linear-gradient(180deg, #D62822 0%, #9E1B16 100%);
+      color: #FFFFFF;
+      border-color: #EBC15D;
+      box-shadow: 0 3px 10px rgba(168, 32, 26, 0.34);
+    }
+
+    .stepper-item.is-done .stepper-dot {
+      background-color: #15803D;
+      color: #FFFFFF;
+      border-color: #86EFAC;
+    }
+
+    .stepper-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--ink-title);
+      line-height: 1.35;
+      padding-top: 9px;
+    }
+
+    /* =========================================================================
+       6. 共用面板與按鈕樣式
+       ========================================================================= */
+    .stage-view {
+      width: 100%;
+      animation: stageFadeIn 0.36s ease-out;
+    }
+
+    @keyframes stageFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .stage-panel {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      background-color: rgba(255, 251, 242, 0.96);
+      border: 2px solid var(--border-gold);
+      border-radius: 28px;
+      padding: 28px 24px;
+      box-shadow:
+        0 14px 36px rgba(96, 40, 14, 0.13),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      text-align: center;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 18px 6px;
+      border-radius: 999px;
+      background-color: var(--tag-bg);
+      border: 1.5px solid var(--tag-border);
+      color: var(--tag-text);
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .pill-tag.no-tl {
+      padding: 7px 18px;
+    }
+
+    .stage-title {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: clamp(1.62rem, 3.6vw, 2.2rem);
+      color: var(--ink-title);
+      letter-spacing: 0.06em;
+    }
+
+    .stage-title .highlight-num {
+      color: var(--temple-red);
+    }
+
+    .stage-subtitle {
+      max-width: 660px;
+      margin: 8px auto 0;
+      font-size: clamp(0.98rem, 2.1vw, 1.08rem);
+      color: var(--ink-body);
+    }
+
+    /* 主朱紅金邊立體按鈕 */
+    .btn-cinnabar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 56px;
+      padding: 16px 34px 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #D93A2C 0%, #B4231B 60%, #8E1610 100%);
+      color: #FFFFFF;
+      font-family: var(--font-serif);
+      font-size: clamp(1.04rem, 2.3vw, 1.18rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      border: 2.5px solid #E9BE5B;
+      box-shadow:
+        0 6px 0 var(--temple-red-shadow),
+        0 12px 24px rgba(102, 18, 12, 0.3),
+        inset 0 2px 4px rgba(255, 240, 206, 0.45);
+      transition: transform 0.13s ease, box-shadow 0.13s ease, filter 0.13s ease;
+    }
+
+    .btn-cinnabar:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow:
+        0 8px 0 var(--temple-red-shadow),
+        0 16px 28px rgba(102, 18, 12, 0.35),
+        inset 0 2px 4px rgba(255, 245, 220, 0.55);
+    }
+
+    .btn-cinnabar:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 var(--temple-red-shadow),
+        0 5px 12px rgba(102, 18, 12, 0.28);
+    }
+
+    .btn-cinnabar:disabled {
+      opacity: 0.62;
+    }
+
+    /* 次要暖金描邊按鈕 */
+    .btn-gold {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 15px 26px 11px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #FFFDF8 0%, #F7E7C6 100%);
+      color: var(--ink-title);
+      font-family: var(--font-serif);
+      font-size: 1.02rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      border: 2px solid #D29632;
+      box-shadow: 0 4px 0 #AF781E, 0 8px 16px rgba(114, 65, 16, 0.15);
+      transition: transform 0.13s ease, box-shadow 0.13s ease, background 0.13s ease;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FCEFD2 100%);
+      transform: translateY(-2px);
+    }
+
+    .btn-gold:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #AF781E;
+    }
+
+    .btn-group {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================================================================
+       7. 首頁（Home）
+       ========================================================================= */
+    .home-card {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      background-color: rgba(255, 250, 240, 0.92);
+      border: 2px solid rgba(226, 197, 144, 0.95);
+      border-radius: 30px;
+      padding: 32px 24px 28px;
+      box-shadow: 0 16px 40px rgba(105, 44, 16, 0.12);
+      text-align: center;
+    }
+
+    .home-main-title {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: clamp(2.05rem, 5vw, 3.25rem);
+      color: var(--ink-title);
+      letter-spacing: 0.1em;
+      line-height: 1.24;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .home-sub-title {
+      font-family: var(--font-kai);
+      font-weight: 700;
+      font-size: clamp(1.2rem, 2.8vw, 1.65rem);
+      color: var(--temple-red);
+      letter-spacing: 0.2em;
+      margin-top: 6px;
+    }
+
+    .home-intro-text {
+      max-width: 750px;
+      margin: 16px auto 0;
+      font-size: clamp(0.96rem, 2vw, 1.08rem);
+      color: #4D372B;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 26px 0 28px;
+    }
+
+    .step-card {
+      background-color: #FFFBF2;
+      border: 1.8px solid #E9D1A5;
+      border-radius: 22px;
+      padding: 20px 14px 18px;
+      box-shadow: 0 6px 16px rgba(120, 62, 22, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .step-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px rgba(120, 62, 22, 0.13);
+    }
+
+    .step-icon-box {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .step-icon-box.bg-rose { background-color: #FFF0F0; border: 1.5px solid #F7CECE; }
+    .step-icon-box.bg-amber { background-color: #FFF7DC; border: 1.5px solid #F4D88A; }
+    .step-icon-box.bg-peach { background-color: #FFF2ED; border: 1.5px solid #F6CEC2; }
+    .step-icon-box.bg-pink { background-color: #FDF0F6; border: 1.5px solid #F3CADE; }
+
+    .step-num-badge {
+      position: absolute;
+      top: -9px;
+      left: -9px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #D62822 0%, #961A14 100%);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 0.86rem;
+      border: 2px solid #FFFBF2;
+      box-shadow: 0 3px 6px rgba(135, 22, 16, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-card-title {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 1.14rem;
+      color: var(--ink-title);
+      margin-bottom: 6px;
+      padding-top: 10px;
+      line-height: 1.4;
+    }
+
+    .step-card-desc {
+      font-size: 0.92rem;
+      color: #594235;
+      line-height: 2.32;
+    }
+
+    .home-note {
+      margin-top: 16px;
+      font-size: 0.86rem;
+      color: #826A5A;
+    }
+
+    /* =========================================================================
+       8. 跋桮互動區（第一關 & 第三關共用）
+       ========================================================================= */
+    .pue-arena {
+      margin: 20px auto 12px;
+      max-width: 580px;
+      padding: 20px 16px 16px;
+      border-radius: 24px;
+      background: radial-gradient(circle at 50% 45%, #FFF8E6 0%, #F7E8C9 100%);
+      border: 2px dashed #C73E33;
+      box-shadow: inset 0 4px 14px rgba(135, 70, 26, 0.1);
+    }
+
+    .pue-tap-btn {
+      width: 100%;
+      min-height: 168px;
+      border-radius: 18px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .pue-tap-btn:hover:not(:disabled) {
+      background-color: rgba(255, 253, 245, 0.52);
+      transform: scale(1.015);
+    }
+
+    .pue-pair-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 28px;
+      min-height: 132px;
+    }
+
+    .pue-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pue-svg-shell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+    }
+
+    .pue-face-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .pue-face-pill.is-convex {
+      background-color: #8F1510;
+      color: #FFF6E2;
+      border: 1.5px solid #590B08;
+    }
+
+    .pue-face-pill.is-flat {
+      background-color: #FFF6E2;
+      color: #8F1510;
+      border: 1.5px solid #B53328;
+    }
+
+    .pue-anim-left {
+      animation: pueFlipLeft 0.78s cubic-bezier(0.22, 0.85, 0.34, 1) forwards;
+    }
+
+    .pue-anim-right {
+      animation: pueFlipRight 0.78s cubic-bezier(0.22, 0.85, 0.34, 1) forwards;
+    }
+
+    @keyframes pueFlipLeft {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+      30%  { transform: translate(-20px, -82px) rotate(-185deg) scale(1.12); }
+      62%  { transform: translate(-9px, -20px) rotate(-328deg) scale(1.04); }
+      82%  { transform: translate(-4px, 7px) rotate(-352deg) scale(0.96); }
+      92%  { transform: translate(-2px, -6px) rotate(-363deg) scale(1.02); }
+      100% { transform: translate(0, 0) rotate(-360deg) scale(1); }
+    }
+
+    @keyframes pueFlipRight {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+      32%  { transform: translate(22px, -86px) rotate(192deg) scale(1.12); }
+      64%  { transform: translate(10px, -22px) rotate(334deg) scale(1.04); }
+      84%  { transform: translate(4px, 7px) rotate(354deg) scale(0.96); }
+      93%  { transform: translate(2px, -5px) rotate(362deg) scale(1.02); }
+      100% { transform: translate(0, 0) rotate(360deg) scale(1); }
+    }
+
+    .pue-legend {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: #6B4D3A;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      vertical-align: -2px;
+      margin-right: 5px;
+    }
+
+    .legend-dot.flat-dot {
+      background: linear-gradient(135deg, #FFF6E2 0%, #EFE0BF 100%);
+      border: 2.5px solid #9E1A15;
+    }
+
+    .legend-dot.convex-dot {
+      background: linear-gradient(135deg, #D62822 0%, #690B08 100%);
+      border: 1.5px solid #4A0806;
+    }
+
+    /* 結果回饋卡 */
+    .result-banner {
+      margin: 16px auto 0;
+      max-width: 600px;
+      padding: 16px 20px;
+      border-radius: 20px;
+      border: 2px solid transparent;
+      text-align: center;
+      animation: popBanner 0.28s ease-out;
+    }
+
+    @keyframes popBanner {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .result-banner.res-siunn {
+      background-color: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .result-banner.res-tshio {
+      background-color: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .result-banner.res-im {
+      background-color: var(--fail-bg);
+      border-color: var(--fail-border);
+      color: var(--fail-text);
+    }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .result-hanzi {
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1.2;
+    }
+
+    .result-body {
+      font-size: 0.96rem;
+      font-weight: 700;
+      line-height: 1.85;
+    }
+
+    /* =========================================================================
+       9. 第二關：摵筒抽籤（Stage 2）
+       ========================================================================= */
+    .tube-stage {
+      margin: 16px auto 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tube-tap-btn {
+      padding: 14px 28px 18px;
+      border-radius: 26px;
+      background: radial-gradient(circle at 50% 58%, rgba(255, 240, 202, 0.86) 0%, rgba(255, 248, 232, 0.16) 72%);
+      transition: transform 0.15s ease;
+    }
+
+    .tube-tap-btn:hover:not(:disabled) {
+      transform: scale(1.03);
+    }
+
+    .tube-svg-box {
+      width: 210px;
+      height: 252px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 上下劇烈摵動 3 秒 */
+    .tube-shaking {
+      animation: tubeShakeUpDown 0.19s ease-in-out infinite;
+    }
+
+    @keyframes tubeShakeUpDown {
+      0%   { transform: translateY(0px) rotate(0deg); }
+      25%  { transform: translateY(-22px) rotate(-4.5deg); }
+      50%  { transform: translateY(6px) rotate(2.5deg); }
+      75%  { transform: translateY(-17px) rotate(4deg); }
+      100% { transform: translateY(0px) rotate(0deg); }
+    }
+
+    .countdown-card {
+      width: 100%;
+      max-width: 360px;
+      margin: 12px auto 0;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background-color: #FFF4DC;
+      border: 1.5px solid #E3BA6A;
+    }
+
+    .countdown-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--temple-red-dark);
+      margin-bottom: 8px;
+    }
+
+    .countdown-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background-color: #EAD4AC;
+      overflow: hidden;
+    }
+
+    .countdown-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #E2A434 0%, #C8231E 100%);
+      transition: width 0.05s linear;
+    }
+
+    /* 3 秒後彈落的直式紅頭藥籤 */
+    .stick-drop-area {
+      margin: 16px auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: stickDropBounce 0.62s cubic-bezier(0.2, 0.92, 0.32, 1.12);
+    }
+
+    @keyframes stickDropBounce {
+      0%   { opacity: 0; transform: translateY(-70px) rotate(-8deg) scale(0.76); }
+      60%  { opacity: 1; transform: translateY(10px) rotate(3deg) scale(1.04); }
+      82%  { transform: translateY(-6px) rotate(-1.5deg) scale(1); }
+      100% { opacity: 1; transform: translateY(0px) rotate(0deg) scale(1); }
+    }
+
+    .fortune-stick {
+      width: 78px;
+      min-height: 232px;
+      border-radius: 18px 18px 10px 10px;
+      background: linear-gradient(90deg, #CC984F 0%, #F6DDA4 36%, #EBC47D 74%, #BA853D 100%);
+      border: 2.5px solid #7C4B1A;
+      box-shadow: 0 12px 24px rgba(96, 46, 12, 0.25), inset 0 0 8px rgba(255, 248, 224, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .fortune-stick-head {
+      width: 100%;
+      height: 40px;
+      background: linear-gradient(180deg, #D62822 0%, #9E1A14 100%);
+      border-bottom: 2.5px solid #E9BE5B;
+      color: #FFF4D2;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fortune-stick-text {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      -webkit-writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-family: var(--font-kai);
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: #2B1308;
+      letter-spacing: 0.24em;
+      padding: 14px 0;
+    }
+
+    /* =========================================================================
+       10. 第三關：跋桮確認籤號（左側直式藥籤 + 右側跋桮互動與回饋）
+       ========================================================================= */
+    .stage3-layout {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 22px;
+      align-items: center;
+    }
+
+    .stage3-stick-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stick-open-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      border-radius: 24px;
+      background-color: #FFF8EA;
+      border: 2px dashed #DFBF84;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    /* 跋出象桮後：藥籤散發溫暖金光並輕微跳動，引導點這支藥籤拍開 */
+    .stick-open-btn.is-glowing {
+      cursor: pointer;
+      background-color: #FFFBEB;
+      border: 2.5px solid #E5A728;
+      animation: stickGoldPulse 1.3s ease-in-out infinite;
+    }
+
+    .stick-open-btn.is-glowing:hover {
+      transform: scale(1.05);
+    }
+
+    .stick-open-btn.is-glowing .fortune-stick {
+      border-color: #DF9A19;
+      box-shadow:
+        0 0 0 4px rgba(246, 198, 72, 0.65),
+        0 0 32px rgba(245, 174, 34, 0.94),
+        0 10px 22px rgba(154, 42, 16, 0.28);
+    }
+
+    @keyframes stickGoldPulse {
+      0%, 100% {
+        transform: translateY(0px);
+        box-shadow: 0 0 12px rgba(245, 178, 36, 0.45);
+      }
+      50% {
+        transform: translateY(-8px);
+        box-shadow: 0 0 34px rgba(245, 178, 36, 0.95);
+      }
+    }
+
+    .stick-open-cue {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #E5A938 0%, #C7821B 100%);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 0.88rem;
+      line-height: 1.35;
+      box-shadow: 0 4px 10px rgba(176, 108, 16, 0.35);
+    }
+
+    .stage3-right-col {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .stage3-right-col .pue-arena {
+      margin: 0;
+      max-width: 100%;
+    }
+
+    .stage3-right-col .result-banner {
+      max-width: 100%;
+      width: 100%;
+    }
+
+    /* =========================================================================
+       11. 第四關：傳統仿古粉紅心靈藥籤紙 + 現代橫書解籤暖心卡
+       ========================================================================= */
+    .stage4-grid {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(305px, 375px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* 高度還原虎尾德興宮粉紅仿古藥籤紙 */
+    .antique-slip {
+      position: relative;
+      width: 100%;
+      max-width: 375px;
+      margin: 0 auto;
+      padding: 18px 18px 22px;
+      border-radius: 6px;
+      background-color: #F9CFD4;
+      background-image:
+        radial-gradient(rgba(165, 72, 88, 0.11) 1px, transparent 0),
+        radial-gradient(rgba(255, 255, 255, 0.38) 1px, transparent 0),
+        linear-gradient(155deg, #FCE0E3 0%, #F9CFD4 50%, #F0B6BE 100%);
+      background-size: 13px 13px, 19px 19px, 100% 100%;
+      background-position: 0 0, 6px 8px, 0 0;
+      box-shadow:
+        0 14px 34px rgba(90, 32, 28, 0.24),
+        0 2px 6px rgba(90, 32, 28, 0.14),
+        inset 0 0 26px rgba(255, 255, 255, 0.35);
+      color: #1F1210;
+      font-family: var(--font-kai);
+      animation: slipUnroll 0.52s ease-out;
+    }
+
+    @keyframes slipUnroll {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* 頂端穿孔圓洞 */
+    .slip-punch-hole {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #FFFDF8;
+      border: 1.5px solid rgba(138, 78, 88, 0.45);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22);
+      margin: 0 auto 18px;
+    }
+
+    .slip-frame-outer {
+      position: relative;
+      border: 2.6px solid #1F1210;
+      padding: 4px;
+    }
+
+    .slip-frame-inner {
+      border: 1.4px solid #1F1210;
+      padding: 24px 10px 16px;
+    }
+
+    /* 頂部五個黑底金紅字圓印，由右至左念作「心靈保健宮」 */
+    .slip-seal-row {
+      position: absolute;
+      top: -19px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 7px;
+      background-color: #F9CFD4;
+    }
+
+    .slip-seal-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: #19100F;
+      color: #F6C56B;
+      border: 1.6px solid #C85038;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.04rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    /* 標題由右至左：籤藥靈心宮健保靈心 */
+    .slip-temple-header {
+      text-align: center;
+      font-size: 1.54rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #1B0F0D;
+      padding: 8px 0 9px;
+      border-bottom: 1.8px solid #1F1210;
+      white-space: nowrap;
+    }
+
+    /* 籤號欄由右至左：首壹第 ～ 首拾第 */
+    .slip-num-row {
+      text-align: center;
+      padding: 9px 4px;
+      border-bottom: 1.8px solid #1F1210;
+      font-size: 1.58rem;
+      font-weight: 900;
+      letter-spacing: 0.44em;
+      padding-left: 0.44em;
+      color: #1B0F0D;
+      line-height: 1.25;
+    }
+
+    /* 中文傳統直書（writing-mode: vertical-rl），由右至左列出藥材份量，最左側為服法 */
+    .slip-vertical-body {
+      writing-mode: vertical-rl;
+      -webkit-writing-mode: vertical-rl;
+      text-orientation: upright;
+      width: 100%;
+      min-height: 278px;
+      padding: 16px 2px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .slip-v-line {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      line-height: 1.22;
+      padding: 0 2px;
+    }
+
+    .slip-v-herb {
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #1E0F0D;
+    }
+
+    .slip-v-dose {
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #84120E;
+      margin-top: 8px;
+    }
+
+    .slip-v-usage {
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #2A1512;
+      padding-right: 6px;
+      border-right: 1.5px dashed rgba(31, 18, 16, 0.42);
+      line-height: 1.5;
+    }
+
+    /* 右側現代橫書解籤暖心卡 */
+    .modern-guide-card {
+      background-color: rgba(255, 251, 242, 0.96);
+      border: 2px solid var(--border-gold);
+      border-radius: 26px;
+      padding: 26px 24px;
+      box-shadow: 0 14px 34px rgba(96, 40, 14, 0.12);
+      text-align: left;
+    }
+
+    .modern-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modern-title-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #D62822 0%, #8E1512 100%);
+      color: #FFFFFF;
+      border: 1.5px solid #E9BE5B;
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 1.14rem;
+      letter-spacing: 0.05em;
+    }
+
+    .modern-tag {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background-color: #FFF2D8;
+      border: 1px solid #E4C280;
+      color: #8F421E;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .modern-sec-head {
+      font-family: var(--font-serif);
+      font-size: 1.04rem;
+      font-weight: 900;
+      color: var(--ink-title);
+      margin: 16px 0 10px;
+    }
+
+    .modern-herbs-grid {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .modern-herb-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background-color: #FFF7E8;
+      border: 1.5px solid #E9D2A6;
+    }
+
+    .modern-herb-name {
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--ink-title);
+    }
+
+    .modern-herb-dose {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background-color: #FDEAEA;
+      border: 1px solid #F0B4B0;
+      color: #991B1B;
+      font-weight: 800;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .modern-usage-panel {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background-color: #FDF2DB;
+      border: 1.5px solid #E6C78A;
+      color: #4D2C19;
+      font-weight: 700;
+      font-size: 0.98rem;
+      line-height: 1.72;
+    }
+
+    .positive-note-card {
+      margin-top: 18px;
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #FFF7DC 0%, #FFECC0 100%);
+      border: 2px solid #E2AD45;
+      box-shadow: 0 6px 16px rgba(190, 130, 22, 0.14);
+    }
+
+    .positive-note-title {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: #8C3F0A;
+      margin-bottom: 6px;
+    }
+
+    .positive-note-text {
+      font-size: 1.03rem;
+      font-weight: 600;
+      color: #4A2B16;
+      line-height: 1.85;
+    }
+
+    .modern-footer-btns {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================================================================
+       12. 桮形小百科彈窗（Modal）
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: rgba(45, 16, 8, 0.64);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: fadeOverlay 0.2s ease-out;
+    }
+
+    @keyframes fadeOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 760px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background-color: #FFFBF2;
+      border: 2.5px solid #D69F3D;
+      border-radius: 26px;
+      padding: 24px 22px;
+      box-shadow: 0 22px 52px rgba(38, 12, 6, 0.42);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid #E9D2A6;
+      margin-bottom: 18px;
+    }
+
+    .modal-heading {
+      font-family: var(--font-serif);
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: var(--ink-title);
+      padding-top: 8px;
+      line-height: 1.65;
+    }
+
+    .modal-close-x {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: #FDEAEA;
+      border: 1.5px solid #F0B4B0;
+      color: #991B1B;
+      font-size: 1.2rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.14s ease;
+    }
+
+    .modal-close-x:hover {
+      background-color: #F9D2CE;
+    }
+
+    .wiki-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .wiki-item {
+      background-color: #FFF7E8;
+      border: 1.5px solid #E7CC9B;
+      border-radius: 18px;
+      padding: 16px 14px;
+      text-align: center;
+    }
+
+    .wiki-visual {
+      min-height: 102px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .wiki-item .pue-pair-row {
+      gap: 16px;
+      min-height: auto;
+    }
+
+    .wiki-title {
+      color: #8F1A15;
+      font-size: 1.24rem;
+      margin-bottom: 8px;
+    }
+
+    .wiki-desc {
+      font-size: 0.9rem;
+      color: #573F32;
+      line-height: 1.72;
+    }
+
+    /* =========================================================================
+       13. 響應式適配（桌機、iPad 橫直向、手機）
+       ========================================================================= */
+    @media (max-width: 900px) {
+      .steps-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .stage4-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .antique-slip {
+        max-width: 375px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .stage3-layout {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .stick-open-btn .fortune-stick {
+        min-height: 186px;
+        width: 68px;
+      }
+
+      .stick-open-btn .fortune-stick-text {
+        font-size: 1.54rem;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .home-card {
+        padding: 22px 16px;
+      }
+
+      .stage-panel {
+        padding: 22px 16px;
+      }
+
+      .modern-herbs-grid,
+      .wiki-cards-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stepper-label {
+        font-size: 0.76rem;
+      }
+
+      .pue-pair-row {
+        gap: 18px;
+      }
+
+      .slip-temple-header {
+        font-size: 1.34rem;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .btn-cinnabar,
+      .modern-footer-btns .btn-gold {
+        width: 100%;
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       手繪風格台灣傳統廟宇全螢幕向量背景（純明確 hex 色碼與漸層）
+       ======================================================================= -->
+  <div class="temple-bg-layer" aria-hidden="true">
+    <svg class="temple-bg-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="templeSkyG" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FDF6E9" />
+          <stop offset="56%" stop-color="#FBEAD0" />
+          <stop offset="100%" stop-color="#F2D6A7" />
+        </linearGradient>
+        <linearGradient id="templeRoofG" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#C83428" />
+          <stop offset="55%" stop-color="#A8201A" />
+          <stop offset="100%" stop-color="#7A1510" />
+        </linearGradient>
+        <linearGradient id="templeGoldG" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#F8D26E" />
+          <stop offset="100%" stop-color="#C88721" />
+        </linearGradient>
+        <linearGradient id="templePillarG" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#7B1510" />
+          <stop offset="34%" stop-color="#B92820" />
+          <stop offset="70%" stop-color="#A8201A" />
+          <stop offset="100%" stop-color="#69100C" />
+        </linearGradient>
+        <linearGradient id="templeBrickG" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#D98A60" />
+          <stop offset="100%" stop-color="#BA6540" />
+        </linearGradient>
+        <linearGradient id="templeStoneG" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#E8CFA9" />
+          <stop offset="100%" stop-color="#D3B182" />
+        </linearGradient>
+        <radialGradient id="templeLanternG" cx="48%" cy="42%" r="58%">
+          <stop offset="0%" stop-color="#FF724F" />
+          <stop offset="62%" stop-color="#D72A24" />
+          <stop offset="100%" stop-color="#961612" />
+        </radialGradient>
+        <linearGradient id="templeBurnerG" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#754D19" />
+          <stop offset="40%" stop-color="#CE9A47" />
+          <stop offset="75%" stop-color="#9D6D26" />
+          <stop offset="100%" stop-color="#5E3C12" />
+        </linearGradient>
+      </defs>
+
+      <!-- 暖杏宣紙底 (#FDF6E9) -->
+      <rect x="0" y="0" width="1440" height="900" fill="url(#templeSkyG)" />
+
+      <!-- 溫潤暖陽 -->
+      <circle cx="720" cy="212" r="154" fill="#FFF9E6" opacity="0.75" />
+      <circle cx="720" cy="212" r="96" fill="#FFFDF6" opacity="0.68" />
+
+      <!-- 緩緩飄動祥雲（左） -->
+      <g class="cloud-drift-left" opacity="0.82">
+        <path d="M112 192 Q134 164 172 172 Q196 144 238 158 Q270 152 288 180 Q306 184 298 204 L108 204 Q94 200 112 192 Z"
+              fill="#FFFDF5" stroke="#E4C488" stroke-width="2.5" />
+        <path d="M214 268 Q230 250 256 256 Q274 240 300 250 Q318 250 322 268 L210 268 Z"
+              fill="#FFFBF0" stroke="#E4C488" stroke-width="2" />
+      </g>
+
+      <!-- 緩緩飄動祥雲（右） -->
+      <g class="cloud-drift-right" opacity="0.82">
+        <path d="M1108 176 Q1130 148 1170 158 Q1196 132 1240 148 Q1274 146 1288 174 Q1308 178 1298 197 L1102 197 Q1088 192 1108 176 Z"
+              fill="#FFFDF5" stroke="#E4C488" stroke-width="2.5" />
+        <path d="M1070 252 Q1086 236 1112 242 Q1130 228 1156 238 Q1174 240 1178 256 L1066 256 Z"
+              fill="#FFFBF0" stroke="#E4C488" stroke-width="2" />
+      </g>
+
+      <!-- 遠山 -->
+      <path d="M0 712 Q240 584 490 676 Q750 594 1030 672 Q1265 578 1440 666 L1440 900 L0 900 Z"
+            fill="#ECD4A9" opacity="0.65" />
+
+      <!-- 廟埕石板地 -->
+      <rect x="0" y="726" width="1440" height="174" fill="url(#templeStoneG)" />
+      <line x1="0" y1="726" x2="1440" y2="726" stroke="#B68E58" stroke-width="3" />
+      <g stroke="#C69F6C" stroke-width="1.5" opacity="0.55">
+        <line x1="0" y1="766" x2="1440" y2="766" />
+        <line x1="0" y1="816" x2="1440" y2="816" />
+        <line x1="0" y1="868" x2="1440" y2="868" />
+        <line x1="215" y1="726" x2="115" y2="900" />
+        <line x1="468" y1="726" x2="408" y2="900" />
+        <line x1="720" y1="726" x2="720" y2="900" />
+        <line x1="972" y1="726" x2="1032" y2="900" />
+        <line x1="1225" y1="726" x2="1325" y2="900" />
+      </g>
+
+      <!-- 左右紅磚廟牆與八角窗 -->
+      <g opacity="0.9">
+        <rect x="0" y="418" width="214" height="310" fill="url(#templeBrickG)" stroke="#884126" stroke-width="2.5" />
+        <rect x="1226" y="418" width="214" height="310" fill="url(#templeBrickG)" stroke="#884126" stroke-width="2.5" />
+        <g stroke="#9B4B2E" stroke-width="1.4" opacity="0.48">
+          <line x1="0" y1="458" x2="214" y2="458" />
+          <line x1="0" y1="498" x2="214" y2="498" />
+          <line x1="0" y1="538" x2="214" y2="538" />
+          <line x1="0" y1="578" x2="214" y2="578" />
+          <line x1="0" y1="618" x2="214" y2="618" />
+          <line x1="0" y1="658" x2="214" y2="658" />
+          <line x1="1226" y1="458" x2="1440" y2="458" />
+          <line x1="1226" y1="498" x2="1440" y2="498" />
+          <line x1="1226" y1="538" x2="1440" y2="538" />
+          <line x1="1226" y1="578" x2="1440" y2="578" />
+          <line x1="1226" y1="618" x2="1440" y2="618" />
+          <line x1="1226" y1="658" x2="1440" y2="658" />
+        </g>
+        <polygon points="78,484 118,484 138,504 138,544 118,564 78,564 58,544 58,504"
+                 fill="#FFF6E2" stroke="#7A2417" stroke-width="5" />
+        <line x1="98" y1="484" x2="98" y2="564" stroke="#9B3422" stroke-width="3" />
+        <line x1="58" y1="524" x2="138" y2="524" stroke="#9B3422" stroke-width="3" />
+        <polygon points="1322,484 1362,484 1382,504 1382,544 1362,564 1322,564 1302,544 1302,504"
+                 fill="#FFF6E2" stroke="#7A2417" stroke-width="5" />
+        <line x1="1342" y1="484" x2="1342" y2="564" stroke="#9B3422" stroke-width="3" />
+        <line x1="1302" y1="524" x2="1382" y2="524" stroke="#9B3422" stroke-width="3" />
+      </g>
+
+      <!-- 朱紅大柱 (#A8201A) -->
+      <g>
+        <rect x="194" y="175" width="56" height="540" fill="url(#templePillarG)" stroke="#5B0E0A" stroke-width="2.5" />
+        <rect x="187" y="200" width="70" height="16" rx="4" fill="url(#templeGoldG)" stroke="#885312" stroke-width="1.8" />
+        <rect x="187" y="672" width="70" height="16" rx="4" fill="url(#templeGoldG)" stroke="#885312" stroke-width="1.8" />
+        <path d="M179 730 L187 688 L257 688 L265 730 Z" fill="#CCB38F" stroke="#7D6242" stroke-width="2.5" />
+
+        <rect x="1190" y="175" width="56" height="540" fill="url(#templePillarG)" stroke="#5B0E0A" stroke-width="2.5" />
+        <rect x="1183" y="200" width="70" height="16" rx="4" fill="url(#templeGoldG)" stroke="#885312" stroke-width="1.8" />
+        <rect x="1183" y="672" width="70" height="16" rx="4" fill="url(#templeGoldG)" stroke="#885312" stroke-width="1.8" />
+        <path d="M1175 730 L1183 688 L1253 688 L1261 730 Z" fill="#CCB38F" stroke="#7D6242" stroke-width="2.5" />
+      </g>
+
+      <!-- 彩繪橫樑 -->
+      <rect x="174" y="160" width="1092" height="32" fill="#8B1D16" stroke="#5A0F0A" stroke-width="2.5" />
+      <rect x="174" y="167" width="1092" height="6" fill="#E8B852" />
+      <rect x="174" y="182" width="1092" height="5" fill="#E8B852" />
+
+      <!-- 傳統燕尾飛簷紅瓦屋頂 -->
+      <g>
+        <path d="M20 152 Q124 148 234 128 L1206 128 Q1316 148 1420 152 Q1352 184 1278 175 L162 175 Q88 184 20 152 Z"
+              fill="url(#templeRoofG)" stroke="#5C100B" stroke-width="3" />
+        <path d="M88 102 Q204 92 310 56 L1130 56 Q1236 92 1352 102 Q1272 144 1176 138 L264 138 Q168 144 88 102 Z"
+              fill="url(#templeRoofG)" stroke="#5C100B" stroke-width="3" />
+        <g stroke="#78140F" stroke-width="2" opacity="0.58">
+          <line x1="360" y1="64" x2="330" y2="136" />
+          <line x1="450" y1="64" x2="430" y2="136" />
+          <line x1="540" y1="64" x2="530" y2="136" />
+          <line x1="630" y1="64" x2="625" y2="136" />
+          <line x1="720" y1="64" x2="720" y2="136" />
+          <line x1="810" y1="64" x2="815" y2="136" />
+          <line x1="900" y1="64" x2="910" y2="136" />
+          <line x1="990" y1="64" x2="1010" y2="136" />
+          <line x1="1080" y1="64" x2="1110" y2="136" />
+        </g>
+        <path d="M72 92 Q148 96 294 52 L1146 52 Q1292 96 1368 92 Q1324 114 1146 68 L294 68 Q116 114 72 92 Z"
+              fill="url(#templeGoldG)" stroke="#854E10" stroke-width="2.5" />
+        <ellipse cx="720" cy="40" rx="16" ry="14" fill="url(#templeGoldG)" stroke="#854E10" stroke-width="2.5" />
+        <circle cx="720" cy="22" r="9" fill="#FAE088" stroke="#854E10" stroke-width="2.2" />
+        <path d="M720 13 L720 5" stroke="#854E10" stroke-width="3" stroke-linecap="round" />
+      </g>
+
+      <!-- 左側微風搖曳紅燈籠 -->
+      <g class="lantern-sway-left">
+        <line x1="142" y1="158" x2="142" y2="205" stroke="#7A2814" stroke-width="3" />
+        <rect x="125" y="203" width="34" height="10" rx="3" fill="url(#templeGoldG)" stroke="#7A440E" stroke-width="1.8" />
+        <ellipse cx="142" cy="252" rx="36" ry="44" fill="url(#templeLanternG)" stroke="#7C120D" stroke-width="2.5" />
+        <path d="M123 214 Q115 252 123 290" fill="none" stroke="#F6CB69" stroke-width="1.6" opacity="0.68" />
+        <path d="M161 214 Q169 252 161 290" fill="none" stroke="#F6CB69" stroke-width="1.6" opacity="0.68" />
+        <text x="142" y="261" text-anchor="middle" fill="#FCE7A2" font-size="26" font-weight="900" font-family="serif">安</text>
+        <rect x="125" y="291" width="34" height="10" rx="3" fill="url(#templeGoldG)" stroke="#7A440E" stroke-width="1.8" />
+        <line x1="135" y1="301" x2="132" y2="342" stroke="#D83526" stroke-width="3" stroke-linecap="round" />
+        <line x1="142" y1="301" x2="142" y2="348" stroke="#E9BE5B" stroke-width="3" stroke-linecap="round" />
+        <line x1="149" y1="301" x2="152" y2="342" stroke="#D83526" stroke-width="3" stroke-linecap="round" />
+      </g>
+
+      <!-- 右側微風搖曳紅燈籠 -->
+      <g class="lantern-sway-right">
+        <line x1="1298" y1="158" x2="1298" y2="205" stroke="#7A2814" stroke-width="3" />
+        <rect x="1281" y="203" width="34" height="10" rx="3" fill="url(#templeGoldG)" stroke="#7A440E" stroke-width="1.8" />
+        <ellipse cx="1298" cy="252" rx="36" ry="44" fill="url(#templeLanternG)" stroke="#7C120D" stroke-width="2.5" />
+        <path d="M1279 214 Q1271 252 1279 290" fill="none" stroke="#F6CB69" stroke-width="1.6" opacity="0.68" />
+        <path d="M1317 214 Q1325 252 1317 290" fill="none" stroke="#F6CB69" stroke-width="1.6" opacity="0.68" />
+        <text x="1298" y="261" text-anchor="middle" fill="#FCE7A2" font-size="26" font-weight="900" font-family="serif">康</text>
+        <rect x="1281" y="291" width="34" height="10" rx="3" fill="url(#templeGoldG)" stroke="#7A440E" stroke-width="1.8" />
+        <line x1="1291" y1="301" x2="1288" y2="342" stroke="#D83526" stroke-width="3" stroke-linecap="round" />
+        <line x1="1298" y1="301" x2="1298" y2="348" stroke="#E9BE5B" stroke-width="3" stroke-linecap="round" />
+        <line x1="1305" y1="301" x2="1308" y2="342" stroke="#D83526" stroke-width="3" stroke-linecap="round" />
+      </g>
+
+      <!-- 天公爐與嫋嫋上升香煙 -->
+      <g opacity="0.88">
+        <path class="smoke-strand-1" d="M700 742 Q686 716 704 694 Q718 672 702 646"
+              fill="none" stroke="#FFFDF8" stroke-width="4" stroke-linecap="round" />
+        <path class="smoke-strand-2" d="M722 740 Q736 710 718 684 Q704 662 724 634"
+              fill="none" stroke="#FFF7E2" stroke-width="4.5" stroke-linecap="round" />
+        <path class="smoke-strand-3" d="M744 744 Q758 718 738 696 Q726 674 742 652"
+              fill="none" stroke="#FFFDF8" stroke-width="3.5" stroke-linecap="round" />
+
+        <line x1="704" y1="775" x2="700" y2="746" stroke="#A64628" stroke-width="2.5" />
+        <circle cx="700" cy="745" r="2.2" fill="#FF6B2B" />
+        <line x1="720" y1="775" x2="721" y2="742" stroke="#A64628" stroke-width="2.5" />
+        <circle cx="721" cy="741" r="2.2" fill="#FF6B2B" />
+        <line x1="736" y1="775" x2="740" y2="747" stroke="#A64628" stroke-width="2.5" />
+        <circle cx="740" cy="746" r="2.2" fill="#FF6B2B" />
+
+        <path d="M645 786 Q622 784 624 806 Q626 824 648 820" fill="none" stroke="#754D19" stroke-width="7" stroke-linecap="round" />
+        <path d="M795 786 Q818 784 816 806 Q814 824 792 820" fill="none" stroke="#754D19" stroke-width="7" stroke-linecap="round" />
+        <path d="M648 776 L792 776 Q802 826 778 848 L662 848 Q638 826 648 776 Z"
+              fill="url(#templeBurnerG)" stroke="#5A3910" stroke-width="2.5" />
+        <ellipse cx="720" cy="776" rx="74" ry="12" fill="#BA8838" stroke="#5A3910" stroke-width="2.2" />
+        <path d="M672 848 L664 878 L682 878 L688 848 Z" fill="#7D541D" stroke="#53350E" stroke-width="2" />
+        <path d="M712 848 L712 880 L728 880 L728 848 Z" fill="#8C6024" stroke="#53350E" stroke-width="2" />
+        <path d="M768 848 L776 878 L758 878 L752 848 Z" fill="#7D541D" stroke="#53350E" stroke-width="2" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- 柔和宣紙遮罩，兼顧廟宇景致與字跡清晰度 -->
+  <div class="temple-veil" aria-hidden="true"></div>
+
+  <!-- =======================================================================
+       互動主介面外殼
+       ======================================================================= -->
+  <div class="app-shell">
+
+    <!-- 頂部固定功能列 -->
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <div class="brand-title">
+          <span class="brand-seal">籤</span>
+          <span>心靈藥籤館</span>
+        </div>
+
+        <div class="top-tools">
+          <button id="btnTopHome" type="button" class="tool-btn hidden" aria-label="轉去首頁">
+            🏯 轉去首頁
+          </button>
+          <button id="btnOpenWiki" type="button" class="tool-btn" aria-label="拍開桮形小百科">
+            📖 桮形小百科
+          </button>
+          <button id="btnToggleSound" type="button" class="tool-btn sound-active" aria-pressed="true" aria-label="切換音效開抑是關">
+            🔊 音效開
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+
+      <!-- 頂部四步驟進度列 -->
+      <nav id="stepperNav" class="stepper-wrap hidden" aria-label="遊戲流程進度">
+        <ol class="stepper-list">
+          <li id="stepDot1" class="stepper-item">
+            <span class="stepper-dot">1</span>
+            <span class="stepper-label">誠心<span class="tl-word" data-tl="pua̍h-pue">跋桮</span></span>
+          </li>
+          <li id="stepDot2" class="stepper-item">
+            <span class="stepper-dot">2</span>
+            <span class="stepper-label"><span class="tl-word" data-tl="tshi̍k">摵</span>筒抽籤</span>
+          </li>
+          <li id="stepDot3" class="stepper-item">
+            <span class="stepper-dot">3</span>
+            <span class="stepper-label"><span class="tl-word" data-tl="pua̍h-pue">跋桮</span>確認</span>
+          </li>
+          <li id="stepDot4" class="stepper-item">
+            <span class="stepper-dot">4</span>
+            <span class="stepper-label">領心靈藥籤</span>
+          </li>
+        </ol>
+      </nav>
+
+      <!-- ===================================================================
+           首頁（Home）
+           =================================================================== -->
+      <section id="stage0" class="stage-view" aria-label="台灣藥籤文化體驗首頁">
+        <div class="home-card">
+          <div class="pill-tag no-tl">🏮 台語與台灣傳統文化體驗</div>
+
+          <h1 class="home-main-title">台灣藥籤文化體驗</h1>
+          <p class="home-sub-title">— 心靈藥籤館 —</p>
+
+          <p class="home-intro-text has-tl">
+            古早時代醫療無遮爾方便，逐家身體欠安的時，會來廟裡求「藥籤」揣安心。今仔日，無論你是身體無爽快抑是心內有小煩惱，攏歡迎來誠心<span class="tl-word" data-tl="pua̍h-pue">跋桮</span>，領取一張專屬於你的心靈藥籤！
+          </p>
+
+          <!-- 4 張繪本風步驟卡 -->
+          <div class="steps-grid">
+            <!-- 1. 誠心跋桮 -->
+            <article class="step-card">
+              <div class="step-icon-box bg-rose">
+                <span class="step-num-badge">1</span>
+                <svg width="50" height="50" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M27 11 C12 18, 9 43, 24 53 C21 38, 22 24, 27 11 Z" fill="#FFF6E2" stroke="#9E1A15" stroke-width="2.8" stroke-linejoin="round" />
+                  <path d="M21 21 C17 28, 17 37, 20 44" fill="none" stroke="#DFC89E" stroke-width="1.5" stroke-linecap="round" />
+                  <path d="M37 11 C52 18, 55 43, 40 53 C43 38, 42 24, 37 11 Z" fill="#A81712" stroke="#4A0806" stroke-width="2.4" stroke-linejoin="round" />
+                  <path d="M44 20 C49 27, 49 38, 45 45" fill="none" stroke="#F26A63" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+                </svg>
+              </div>
+              <h2 class="step-card-title">誠心<span class="tl-word" data-tl="pua̍h-pue">跋桮</span></h2>
+              <p class="step-card-desc">
+                點紅色的「<span class="tl-word" data-tl="pue">桮</span>」，問神明敢允准求藥籤（跋出「<span class="tl-word" data-tl="siūnn-pue">象桮</span>」即可過關）。
+              </p>
+            </article>
+
+            <!-- 2. 摵筒抽籤 -->
+            <article class="step-card">
+              <div class="step-icon-box bg-amber">
+                <span class="step-num-badge">2</span>
+                <svg width="50" height="50" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <rect x="21" y="10" width="5" height="22" rx="2" fill="#ECC684" stroke="#8C5822" stroke-width="1.6" transform="rotate(-8 23 22)" />
+                  <rect x="29.5" y="7" width="5" height="24" rx="2" fill="#F4D8A3" stroke="#8C5822" stroke-width="1.6" />
+                  <rect x="38" y="10" width="5" height="22" rx="2" fill="#ECC684" stroke="#8C5822" stroke-width="1.6" transform="rotate(8 40 22)" />
+                  <rect x="29.5" y="7" width="5" height="5" rx="1.5" fill="#A8201A" />
+                  <rect x="16" y="24" width="32" height="32" rx="5" fill="#9E5221" stroke="#5E2D0F" stroke-width="2.4" />
+                  <rect x="16" y="31" width="32" height="4" fill="#E9BE5B" />
+                  <rect x="24" y="38" width="16" height="12" rx="2" fill="#A8201A" stroke="#F0C86B" stroke-width="1.3" />
+                </svg>
+              </div>
+              <h2 class="step-card-title"><span class="tl-word" data-tl="tshi̍k">摵</span>筒抽籤</h2>
+              <p class="step-card-desc">
+                點籤筒<span class="tl-word" data-tl="tshi̍k">摵</span> 3 秒，抽出一支藥籤。
+              </p>
+            </article>
+
+            <!-- 3. 跋桮確認 -->
+            <article class="step-card">
+              <div class="step-icon-box bg-peach">
+                <span class="step-num-badge">3</span>
+                <svg width="50" height="50" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M27 18 C13 24, 11 45, 25 54 C22 41, 23 29, 27 18 Z" fill="#FFF6E2" stroke="#9E1A15" stroke-width="2.6" />
+                  <path d="M35 18 C48 24, 50 45, 36 54 C39 41, 38 29, 35 18 Z" fill="#A81712" stroke="#4A0806" stroke-width="2.2" />
+                  <circle cx="48" cy="18" r="11" fill="#16A34A" stroke="#FFFFFF" stroke-width="2.2" />
+                  <path d="M43 18 L46.5 21.5 L53.5 14.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <h2 class="step-card-title"><span class="tl-word" data-tl="pua̍h-pue">跋桮</span>確認</h2>
+              <p class="step-card-desc">
+                再次<span class="tl-word" data-tl="pua̍h-pue">跋桮</span>確認籤號，跋出「<span class="tl-word" data-tl="siūnn-pue">象桮</span>」才會使領籤，無就轉去重抽。
+              </p>
+            </article>
+
+            <!-- 4. 領心靈藥籤 -->
+            <article class="step-card">
+              <div class="step-icon-box bg-pink">
+                <span class="step-num-badge">4</span>
+                <svg width="50" height="50" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <rect x="16" y="8" width="32" height="48" rx="3" fill="#F9CFD4" stroke="#1F1210" stroke-width="2.2" />
+                  <circle cx="32" cy="13" r="2.2" fill="#FFFFFF" stroke="#B87682" stroke-width="1" />
+                  <rect x="20" y="18" width="24" height="33" fill="none" stroke="#1F1210" stroke-width="1.6" />
+                  <line x1="20" y1="26" x2="44" y2="26" stroke="#1F1210" stroke-width="1.4" />
+                  <line x1="39" y1="30" x2="39" y2="47" stroke="#A8201A" stroke-width="2" stroke-linecap="round" />
+                  <line x1="32" y1="30" x2="32" y2="47" stroke="#1F1210" stroke-width="2" stroke-linecap="round" />
+                  <line x1="25" y1="30" x2="25" y2="47" stroke="#1F1210" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              </div>
+              <h2 class="step-card-title">領心靈藥籤</h2>
+              <p class="step-card-desc">
+                點藥籤拍開傳統仿古藥籤，領取專屬心靈藥方！
+              </p>
+            </article>
+          </div>
+
+          <button id="btnStartGame" type="button" class="btn-cinnabar">
+            入廟開始體驗 🏮
+          </button>
+
+          <p class="home-note">
+            ※ 本活動為台語與傳統文化體驗，身體若真有無爽快，請記得看醫生喔！
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           第一關 · 誠心跋桮（Stage 1）
+           =================================================================== -->
+      <section id="stage1" class="stage-view hidden" aria-label="第一關：誠心跋桮">
+        <div class="stage-panel">
+          <div class="pill-tag">第一關・誠心<span class="tl-word" data-tl="pua̍h-pue">跋桮</span></div>
+          <h2 class="stage-title has-tl-heading">誠心<span class="tl-word" data-tl="pua̍h-pue">跋桮</span></h2>
+          <p class="stage-subtitle has-tl">
+            請先佇心內念你的名，參神明講你身體無爽快抑是心內的煩惱，再點下跤的紅<span class="tl-word" data-tl="pue">桮</span>求神明應允。
+          </p>
+
+          <!-- 一對紅桮互動區 -->
+          <div class="pue-arena">
+            <button id="btnPueStage1" type="button" class="pue-tap-btn" aria-label="點紅桮向神明請示">
+              <div id="pueContainer1"></div>
+            </button>
+            <div class="pue-legend">
+              <span><i class="legend-dot flat-dot"></i>淺木平面 ＝ 平面（正）</span>
+              <span><i class="legend-dot convex-dot"></i>深紅凸面 ＝ 凸面（反）</span>
+            </div>
+          </div>
+
+          <!-- 結果回饋區 -->
+          <div id="resultBanner1" class="result-banner hidden" role="status" aria-live="polite">
+            <div id="resultHead1" class="result-head"></div>
+            <div id="resultBody1" class="result-body"></div>
+          </div>
+
+          <div class="btn-group">
+            <button id="btnToss1" type="button" class="btn-cinnabar">
+              誠心<span class="tl-word" data-tl="pua̍h-pue">跋桮</span>
+            </button>
+            <button id="btnRetry1" type="button" class="btn-gold hidden">
+              🔄 閣<span class="tl-word" data-tl="pua̍h-pue">跋</span>一擺
+            </button>
+            <button id="btnToStage2" type="button" class="btn-cinnabar hidden">
+              前往籤筒抽籤 →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           第二關 · 摵筒抽籤（Stage 2）
+           =================================================================== -->
+      <section id="stage2" class="stage-view hidden" aria-label="第二關：摵筒抽籤">
+        <div class="stage-panel">
+          <div class="pill-tag">第二關・<span class="tl-word" data-tl="tshi̍k">摵</span>筒抽籤</div>
+          <h2 class="stage-title has-tl-heading"><span class="tl-word" data-tl="tshi̍k">摵</span>筒抽籤</h2>
+          <p id="stage2Prompt" class="stage-subtitle has-tl">
+            請點籤筒<span class="tl-word" data-tl="tshi̍k">摵</span> 3 秒，等一支藥籤對籤筒落出來！
+          </p>
+
+          <div class="tube-stage">
+            <!-- 傳統朱紅與原木色籤筒，內插 10 支紅頭藥籤 -->
+            <button id="btnTubeTap" type="button" class="tube-tap-btn" aria-label="點籤筒摵三秒抽籤">
+              <div id="tubeSvgWrap" class="tube-svg-box">
+                <svg width="204" height="248" viewBox="0 0 220 266" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="tubeBodyWoodG" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#6B3210" />
+                      <stop offset="28%" stop-color="#B06227" />
+                      <stop offset="56%" stop-color="#8C4614" />
+                      <stop offset="86%" stop-color="#763810" />
+                      <stop offset="100%" stop-color="#562509" />
+                    </linearGradient>
+                    <linearGradient id="tubeHoopGoldG" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#B87C1D" />
+                      <stop offset="46%" stop-color="#F7CF6A" />
+                      <stop offset="100%" stop-color="#A46A16" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- 10 支紅頭藥籤 -->
+                  <g>
+                    <rect x="64" y="34" width="9" height="84" rx="3" fill="#EBC47D" stroke="#85511E" stroke-width="1.6" transform="rotate(-14 68 95)" />
+                    <rect x="64" y="34" width="9" height="14" rx="2" fill="#C8231E" transform="rotate(-14 68 95)" />
+
+                    <rect x="74" y="25" width="9" height="90" rx="3" fill="#F5DA9F" stroke="#85511E" stroke-width="1.6" transform="rotate(-10 78 95)" />
+                    <rect x="74" y="25" width="9" height="14" rx="2" fill="#C8231E" transform="rotate(-10 78 95)" />
+
+                    <rect x="84" y="19" width="9" height="94" rx="3" fill="#E6BC76" stroke="#85511E" stroke-width="1.6" transform="rotate(-6 88 95)" />
+                    <rect x="84" y="19" width="9" height="14" rx="2" fill="#C8231E" transform="rotate(-6 88 95)" />
+
+                    <rect x="94" y="15" width="9" height="96" rx="3" fill="#F6DDA4" stroke="#85511E" stroke-width="1.6" transform="rotate(-3 98 95)" />
+                    <rect x="94" y="15" width="9" height="14" rx="2" fill="#C8231E" transform="rotate(-3 98 95)" />
+
+                    <rect x="104" y="12" width="9" height="99" rx="3" fill="#ECC787" stroke="#85511E" stroke-width="1.6" />
+                    <rect x="104" y="12" width="9" height="14" rx="2" fill="#C8231E" />
+
+                    <rect x="114" y="15" width="9" height="96" rx="3" fill="#F6DDB0" stroke="#85511E" stroke-width="1.6" transform="rotate(3 118 95)" />
+                    <rect x="114" y="15" width="9" height="14" rx="2" fill="#C8231E" transform="rotate(3 118 95)" />
+
+                    <rect x="124" y="19" width="9" height="94" rx="3" fill="#E5BA73" stroke="#85511E" stroke-width="1.6" transform="rotate(6 128 95)" />
+                    <rect x="124" y="19" width="9" height="14" rx="2" fill="#C8231E" transform="rotate(6 128 95)" />
+
+                    <rect x="134" y="25" width="9" height="90" rx="3" fill="#F2D49C" stroke="#85511E" stroke-width="1.6" transform="rotate(10 138 95)" />
+                    <rect x="134" y="25" width="9" height="14" rx="2" fill="#C8231E" transform="rotate(10 138 95)" />
+
+                    <rect x="144" y="34" width="9" height="84" rx="3" fill="#E8C07C" stroke="#85511E" stroke-width="1.6" transform="rotate(14 148 95)" />
+                    <rect x="144" y="34" width="9" height="14" rx="2" fill="#C8231E" transform="rotate(14 148 95)" />
+
+                    <rect x="109" y="24" width="9" height="86" rx="3" fill="#DFB168" stroke="#85511E" stroke-width="1.6" transform="rotate(-1 113 95)" />
+                    <rect x="109" y="24" width="9" height="13" rx="2" fill="#C8231E" transform="rotate(-1 113 95)" />
+                  </g>
+
+                  <!-- 陰影與籤筒本體 -->
+                  <ellipse cx="110" cy="249" rx="68" ry="11" fill="#8C5D32" opacity="0.28" />
+                  <ellipse cx="110" cy="94" rx="56" ry="14" fill="#461F09" stroke="#6E3512" stroke-width="3" />
+                  <path d="M54 94 L62 236 Q110 254 158 236 L166 94 Q110 112 54 94 Z"
+                        fill="url(#tubeBodyWoodG)" stroke="#4D2109" stroke-width="3" />
+                  <path d="M54 94 Q110 112 166 94 Q110 105 54 94 Z" fill="#C98A42" />
+                  <!-- 金色箍環 -->
+                  <path d="M56 122 Q110 138 164 122 L163 132 Q110 148 57 132 Z" fill="url(#tubeHoopGoldG)" stroke="#7E5111" stroke-width="1.5" />
+                  <path d="M60 212 Q110 228 160 212 L159 222 Q110 238 61 222 Z" fill="url(#tubeHoopGoldG)" stroke="#7E5111" stroke-width="1.5" />
+                  <!-- 朱紅牌匾 -->
+                  <rect x="85" y="146" width="50" height="60" rx="8" fill="#A8201A" stroke="#E9BE5B" stroke-width="2.5" />
+                  <text x="110" y="172" text-anchor="middle" fill="#FFF3D2" font-size="20" font-weight="900" font-family="serif">藥</text>
+                  <text x="110" y="196" text-anchor="middle" fill="#FFF3D2" font-size="20" font-weight="900" font-family="serif">籤</text>
+                </svg>
+              </div>
+            </button>
+
+            <div id="shakeBtnWrap" class="btn-group" style="margin-top: 10px;">
+              <button id="btnShakeTube" type="button" class="btn-cinnabar">
+                🎋 <span class="tl-word" data-tl="tshi̍k">摵</span>籤筒抽籤
+              </button>
+            </div>
+
+            <!-- 3、2、1 進度提示 -->
+            <div id="shakeProgressBox" class="countdown-card hidden" role="status" aria-live="polite">
+              <div class="countdown-head">
+                <span>🎋 誠心摵籤筒中⋯⋯</span>
+                <span id="shakeSecLabel">3 秒</span>
+              </div>
+              <div class="countdown-track">
+                <div id="shakeBarFill" class="countdown-fill"></div>
+              </div>
+            </div>
+
+            <!-- 3 秒後落出來的直式紅頭藥籤 -->
+            <div id="droppedStickBox" class="stick-drop-area hidden" role="status" aria-live="polite">
+              <div class="fortune-stick">
+                <div class="fortune-stick-head">藥籤</div>
+                <div id="droppedStickLabel" class="fortune-stick-text">第一首</div>
+              </div>
+              <p id="droppedStickHint" class="stage-subtitle" style="margin-top: 14px; font-weight: 800; color: #8F1A15;"></p>
+              <div class="btn-group">
+                <button id="btnToStage3" type="button" class="btn-cinnabar">
+                  <span class="tl-word" data-tl="pua̍h-pue">跋桮</span>確認籤號
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           第三關 · 跋桮確認籤號（Stage 3）
+           =================================================================== -->
+      <section id="stage3" class="stage-view hidden" aria-label="第三關：跋桮確認籤號">
+        <div class="stage-panel">
+          <div class="pill-tag">第三關・<span class="tl-word" data-tl="pua̍h-pue">跋桮</span>確認籤號</div>
+          <h2 class="stage-title">已經抽出<span id="stage3NumTitle" class="highlight-num">【第一首】</span></h2>
+          <p class="stage-subtitle has-tl">
+            請閣<span class="tl-word" data-tl="pua̍h-pue">跋桮</span>一擺，確認這支敢是神明賜予你的心靈藥籤！
+          </p>
+
+          <div class="stage3-layout">
+            <!-- 左側：已抽出的直式紅頭藥籤（象桮確認後發金光跳動，點它拍開藥籤） -->
+            <div class="stage3-stick-col">
+              <button id="btnGlowStick" type="button" class="stick-open-btn" disabled aria-label="抽出的藥籤">
+                <div class="fortune-stick">
+                  <div class="fortune-stick-head">藥籤</div>
+                  <div id="stage3StickText" class="fortune-stick-text">第一首</div>
+                </div>
+                <span id="glowStickCue" class="stick-open-cue hidden">✨ 點發光的藥籤拍開 ✨</span>
+              </button>
+            </div>
+
+            <!-- 右側：紅桮確認區與結果回饋 -->
+            <div class="stage3-right-col">
+              <div class="pue-arena">
+                <button id="btnPueStage3" type="button" class="pue-tap-btn" aria-label="點紅桮確認籤號">
+                  <div id="pueContainer3"></div>
+                </button>
+                <div class="pue-legend">
+                  <span><i class="legend-dot flat-dot"></i>淺木平面 ＝ 平面（正）</span>
+                  <span><i class="legend-dot convex-dot"></i>深紅凸面 ＝ 凸面（反）</span>
+                </div>
+              </div>
+
+              <div id="resultBanner3" class="result-banner hidden" role="status" aria-live="polite">
+                <div id="resultHead3" class="result-head"></div>
+                <div id="resultBody3" class="result-body"></div>
+              </div>
+
+              <div class="btn-group">
+                <button id="btnToss3" type="button" class="btn-cinnabar">
+                  <span class="tl-word" data-tl="pua̍h-pue">跋桮</span>確認籤號
+                </button>
+                <button id="btnBackToTube" type="button" class="btn-gold hidden">
+                  🔄 轉去籤筒重抽
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           第四關 · 傳統仿古心靈藥籤（Stage 4）
+           =================================================================== -->
+      <section id="stage4" class="stage-view hidden" aria-label="第四關：傳統仿古心靈藥籤">
+        <div class="stage4-grid">
+
+          <!-- 左側（手機為上方）：傳統宮廟粉紅色仿古藥籤紙（參考虎尾德興宮樣式） -->
+          <div class="antique-slip" aria-label="心靈保健宮傳統仿古藥籤紙">
+            <div class="slip-punch-hole" aria-hidden="true"></div>
+            <div class="slip-frame-outer">
+              <div class="slip-frame-inner">
+                <!-- 頂部五個黑底金紅字圓印，由右至左念作「心靈保健宮」 -->
+                <div class="slip-seal-row" aria-label="心靈保健宮">
+                  <span class="slip-seal-circle">宮</span>
+                  <span class="slip-seal-circle">健</span>
+                  <span class="slip-seal-circle">保</span>
+                  <span class="slip-seal-circle">靈</span>
+                  <span class="slip-seal-circle">心</span>
+                </div>
+
+                <!-- 標題由右至左：籤藥靈心宮健保靈心 -->
+                <div class="slip-temple-header">籤藥靈心宮健保靈心</div>
+
+                <!-- 籤號欄由右至左：首壹第 ～ 首拾第 -->
+                <div id="slipRtlNum" class="slip-num-row">首壹第</div>
+
+                <!-- 傳統中文直書藥材、份量與最左側服法 -->
+                <div id="slipVerticalContent" class="slip-vertical-body"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側：現代橫書解籤暖心卡 -->
+          <div class="modern-guide-card">
+            <div class="modern-top-row">
+              <span id="modernTitleBadge" class="modern-title-badge">第壹首【定心解壓方】</span>
+              <span class="modern-tag">✨ 專屬心靈藥方</span>
+            </div>
+
+            <h3 class="modern-sec-head">🌿 藥方與份量</h3>
+            <ul id="modernHerbList" class="modern-herbs-grid"></ul>
+
+            <h3 class="modern-sec-head">🍵 服法</h3>
+            <div id="modernUsageText" class="modern-usage-panel"></div>
+
+            <div class="positive-note-card">
+              <div class="positive-note-title">💛 正向叮嚀</div>
+              <p id="modernPositiveNote" class="positive-note-text"></p>
+            </div>
+
+            <div class="modern-footer-btns">
+              <button id="btnDrawAnother" type="button" class="btn-cinnabar">
+                🎋 閣求一支藥籤
+              </button>
+              <button id="btnReturnHome4" type="button" class="btn-gold">
+                🏯 轉去首頁
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       桮形小百科彈窗（四種桮形圖解，共用統一 createPuePairSVG 渲染）
+       ======================================================================= -->
+  <div id="wikiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wikiHeading">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="wikiHeading" class="modal-heading">
+          📖 台語<span class="tl-word" data-tl="pua̍h-pue">跋桮</span>・<span class="tl-word" data-tl="pue">桮</span>形小百科
+        </h2>
+        <button id="btnWikiCloseX" type="button" class="modal-close-x" aria-label="關閉桮形小百科">✕</button>
+      </div>
+
+      <div class="wiki-cards-grid">
+        <!-- 1. 象桮 -->
+        <article class="wiki-item">
+          <div id="wikiImgSiunn" class="wiki-visual"></div>
+          <div class="tl-block-group wiki-title">
+            <span class="tl-block-hanzi">象桮</span>
+            <span class="tl-block-pinyin">siūnn-pue</span>
+          </div>
+          <p class="wiki-desc">
+            <strong>一正一反</strong>（左片淺木平面、右片深紅凸面），表示神明應允。
+          </p>
+        </article>
+
+        <!-- 2. 笑桮 -->
+        <article class="wiki-item">
+          <div id="wikiImgTshio" class="wiki-visual"></div>
+          <div class="tl-block-group wiki-title">
+            <span class="tl-block-hanzi">笑桮</span>
+            <span class="tl-block-pinyin">tshiò-pue</span>
+          </div>
+          <p class="wiki-desc">
+            <strong>兩面朝上</strong>（兩片皆淺木平面），請求表達不清，抑是神明主意未定，因此微笑以對。
+          </p>
+        </article>
+
+        <!-- 3. 陰桮／無桮 -->
+        <article class="wiki-item">
+          <div id="wikiImgIm" class="wiki-visual"></div>
+          <div class="tl-block-group wiki-title">
+            <span class="tl-block-hanzi">陰桮／無桮</span>
+            <span class="tl-block-pinyin">im-pue / bô-pue</span>
+          </div>
+          <p class="wiki-desc">
+            <strong>兩面朝下</strong>（左、右兩片皆深紅色凸面），表示神明不應允。
+          </p>
+        </article>
+
+        <!-- 4. 倚桮 -->
+        <article class="wiki-item">
+          <div id="wikiImgKhia" class="wiki-visual"></div>
+          <div class="tl-block-group wiki-title">
+            <span class="tl-block-hanzi">倚桮</span>
+            <span class="tl-block-pinyin">khiā-pue</span>
+          </div>
+          <p class="wiki-desc">
+            <strong>站起來，是神蹟！！</strong>（兩片深紅色凸面木桮立起來，佇廟裡足罕得見著！）
+          </p>
+        </article>
+      </div>
+
+      <div class="btn-group" style="margin-top: 18px;">
+        <button id="btnWikiCloseDone" type="button" class="btn-gold">
+          了解囉，轉去體驗
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       遊戲核心程式：統一桮形 SVG 生成器、Web Audio 音效、防卡關機率與 10 首藥籤
+       ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. 完整 10 首心靈藥籤資料（全數符合台語與文案規範）
+         ===================================================================== */
+      const ORACLE_SLIPS = [
+        {
+          id: 1,
+          simpleNum: '第一首',
+          formalNum: '第壹首',
+          rtlFormalNum: '首壹第',
+          remedy: '定心解壓方',
+          herbs: [
+            { name: '深呼吸', dose: '三錢' },
+            { name: '放下完美主義', dose: '二錢' },
+            { name: '慢步調', dose: '五分' },
+            { name: '自信心', dose: '一錢' },
+            { name: '微笑草', dose: '五分' }
+          ],
+          usage: '閉眼靜坐三分鐘，以平靜心沖服之。',
+          note: '最近是不是覺得事情多到喘不過氣？沒關係，你不需要一次做到一百分，只要比昨天的自己多前進一點點，就已經非常棒了！'
+        },
+        {
+          id: 2,
+          simpleNum: '第二首',
+          formalNum: '第貳首',
+          rtlFormalNum: '首貳第',
+          remedy: '元氣補眠湯',
+          herbs: [
+            { name: '早睡決心', dose: '三錢' },
+            { name: '遠離手機', dose: '二錢' },
+            { name: '溫開水', dose: '一錢' },
+            { name: '伸懶腰', dose: '五分' },
+            { name: '軟綿綿枕頭', dose: '一只' }
+          ],
+          usage: '今晚十一點前，蓋好被子溫服之。',
+          note: '身體發出疲累的訊號，是在提醒你該充電了。休息不是偷懶，是為了走更長遠的路，今晚就好好睡一覺吧！'
+        },
+        {
+          id: 3,
+          simpleNum: '第三首',
+          formalNum: '第參首',
+          rtlFormalNum: '首參第',
+          remedy: '烏雲散去飲',
+          herbs: [
+            { name: '好聽的歌', dose: '二錢' },
+            { name: '大口吃美食', dose: '一錢' },
+            { name: '轉念草', dose: '五分' },
+            { name: '幽默感', dose: '一錢' },
+            { name: '發呆時刻', dose: '五分' }
+          ],
+          usage: '搭配窗外陽光抑是微風，隨時沖服之。',
+          note: '心情莫名其妙有點悶嗎？壞情緒就像午後雷陣雨，來得快去得也快。允許自己不開心一下下，雨過之後一定會天晴的。'
+        },
+        {
+          id: 4,
+          simpleNum: '第四首',
+          formalNum: '第肆首',
+          rtlFormalNum: '首肆第',
+          remedy: '暖心好緣散',
+          herbs: [
+            { name: '真誠微笑', dose: '二錢' },
+            { name: '傾聽耳', dose: '一錢' },
+            { name: '包容心', dose: '五分' },
+            { name: '換位思考', dose: '二錢' },
+            { name: '主動打招呼', dose: '五分' }
+          ],
+          usage: '共研細末，遇見同學時自然服之。',
+          note: '人際關係有時候像解數學題一樣讓人頭疼，但別因此懷疑自己。你本身的溫柔與善良，終會吸引真正懂你的好朋友。'
+        },
+        {
+          id: 5,
+          simpleNum: '第五首',
+          formalNum: '第伍首',
+          rtlFormalNum: '首伍第',
+          remedy: '閃閃發光丸',
+          herbs: [
+            { name: '肯定自己', dose: '三錢' },
+            { name: '獨一無二草', dose: '二錢' },
+            { name: '無視比較心', dose: '一錢' },
+            { name: '小確幸', dose: '五分' },
+            { name: '昂首闊步', dose: '一錢' }
+          ],
+          usage: '每日早晨對著鏡子，微笑沖服之。',
+          note: '別總是盯著別人的優點，卻忘了自己也在發光。每個人開花的季節不同，你擁有別人無法取代的魅力，請大方相信自己！'
+        },
+        {
+          id: 6,
+          simpleNum: '第六首',
+          formalNum: '第陸首',
+          rtlFormalNum: '首陸第',
+          remedy: '起步勇氣方',
+          herbs: [
+            { name: '五分鐘行動力', dose: '三錢' },
+            { name: '拆分大目標', dose: '二錢' },
+            { name: '不畏錯字草', dose: '一錢' },
+            { name: '拍拍肩膀', dose: '五分' },
+            { name: '專注力', dose: '一錢' }
+          ],
+          usage: '深吸一口氣，坐在書桌前即刻服之。',
+          note: '覺得提不起勁、想拖延的時候，只要先開始做「最簡單的那五分鐘」就好。最難的往往是第一步，跨出去你就贏了一半！'
+        },
+        {
+          id: 7,
+          simpleNum: '第七首',
+          formalNum: '第柒首',
+          rtlFormalNum: '首柒第',
+          remedy: '溫柔呵護湯',
+          herbs: [
+            { name: '熱敷暖意', dose: '二錢' },
+            { name: '多喝溫水', dose: '三錢' },
+            { name: '放慢腳步', dose: '一錢' },
+            { name: '適時求助', dose: '五分' },
+            { name: '耐心等待', dose: '五分' }
+          ],
+          usage: '身體微恙時，細心慢熬溫服之。',
+          note: '如果今天身體不太舒服，記得不要硬撐。好好照顧自己、必要時向老師抑是家人說一聲，健康永遠比任何成績都重要。'
+        },
+        {
+          id: 8,
+          simpleNum: '第八首',
+          formalNum: '第捌首',
+          rtlFormalNum: '首捌第',
+          remedy: '越挫越勇散',
+          herbs: [
+            { name: '擦乾眼淚', dose: '二錢' },
+            { name: '經驗值', dose: '三錢' },
+            { name: '再試一次草', dose: '一錢' },
+            { name: '不氣餒心', dose: '五分' },
+            { name: '朋友加油聲', dose: '三隻' }
+          ],
+          usage: '遭遇挫折時，以滿滿的勇氣沖服之。',
+          note: '跌倒了覺得很丟臉抑是很難過嗎？其實每一次失誤，都是在幫你排除錯誤的選項。拍拍灰塵站起來，你比自己想像中更堅強！'
+        },
+        {
+          id: 9,
+          simpleNum: '第九首',
+          formalNum: '第玖首',
+          rtlFormalNum: '首玖第',
+          remedy: '放空舒心茶',
+          herbs: [
+            { name: '停止胡思亂想', dose: '三錢' },
+            { name: '專注當下', dose: '二錢' },
+            { name: '輕音樂', dose: '一錢' },
+            { name: '大笑三聲', dose: '五分' },
+            { name: '隨遇而安', dose: '一錢' }
+          ],
+          usage: '傍晚時分，放下煩惱清湯服之。',
+          note: '腦袋裡是不是正在上演各種擔心的「小劇場」？很多我們害怕的事，其實根本不會發生。把注意力拉回現在，享受當下吧！'
+        },
+        {
+          id: 10,
+          simpleNum: '第十首',
+          formalNum: '第拾首',
+          rtlFormalNum: '首拾第',
+          remedy: '好運日常方',
+          herbs: [
+            { name: '感恩之心', dose: '二錢' },
+            { name: '發現美的小眼睛', dose: '一錢' },
+            { name: '熱心助人', dose: '五分' },
+            { name: '期待明天', dose: '二錢' },
+            { name: '好心情', dose: '五分' }
+          ],
+          usage: '不拘時，與日常點滴共煎服之。',
+          note: '抽到這支籤，代表你最近的能量很不錯喔！試著在平凡的校園生活中，找出三件讓你覺得「還不錯」的小事，好運就會一直跟著你。'
+        }
+      ];
+
+      /* =====================================================================
+         2. 遊戲狀態管理
+         ===================================================================== */
+      const state = {
+        stage: 0,
+        soundEnabled: true,
+        isBusy: false,
+        nonSiunnStreak: 0, // 連續非象桮計數，確保絕不超過 3 次（第 4 次必為象桮）
+        tossCounter: 0,    // 每次跋桮遞增，確保 uidPrefix 絕對唯一
+        selectedSlip: null,
+        stage1Done: false,
+        stage3Done: false,
+        shakeRafId: null,
+        shakeSoundTimer: null
+      };
+
+      /* =====================================================================
+         3. 統一純淨桮形 SVG 生成器：createPuePairSVG(leftFace, rightFace, uidPrefix, options)
+            徹底杜絕任何漸層 ID 衝突，嚴格保證：
+            - 'convex'（凸面／反面）：左右兩片一律深朱紅漸層 (#D62822 → #A81712 → #690B08)
+                                     + 深暗紅外框 (#4A0806) + 亮紅反光弧線 (#F26A63, opacity 0.45)
+            - 'flat'（平面／正面）：  左右兩片一律淺木米白漸層 (#FFF6E2 → #EFE0BF)
+                                     + 朱紅外框 (#9E1A15, stroke-width 3.5) + 米棕木紋 (#DFC89E)
+         ===================================================================== */
+      function buildSinglePuePieceSVG(face, isRightPiece, gradId, sizePx) {
+        const w = sizePx || 100;
+        const h = Math.round(w * 1.16);
+        const mirrorTransform = isRightPiece ? 'transform="translate(100, 0) scale(-1, 1)"' : '';
+
+        if (face === 'convex') {
+          return (
+            '<svg width="' + w + '" height="' + h + '" viewBox="0 0 100 116" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+              '<defs>' +
+                '<linearGradient id="' + gradId + '" x1="12%" y1="10%" x2="88%" y2="90%">' +
+                  '<stop offset="0%" stop-color="#D62822" />' +
+                  '<stop offset="52%" stop-color="#A81712" />' +
+                  '<stop offset="100%" stop-color="#690B08" />' +
+                '</linearGradient>' +
+              '</defs>' +
+              '<g ' + mirrorTransform + '>' +
+                '<ellipse cx="50" cy="106" rx="28" ry="6" fill="#7D4F28" opacity="0.26" />' +
+                '<path d="M70 10 C20 21, 12 76, 53 102 C43 75, 47 38, 70 10 Z" ' +
+                      'fill="url(#' + gradId + ')" stroke="#4A0806" stroke-width="3" stroke-linejoin="round" />' +
+                '<path d="M68 13 C50 38, 46 72, 54 99 C48 96, 44 89, 41 79 C38 56, 45 31, 68 13 Z" ' +
+                      'fill="#570806" opacity="0.42" />' +
+                '<path d="M45 25 C28 42, 26 65, 38 83" ' +
+                      'fill="none" stroke="#F26A63" stroke-width="4" stroke-linecap="round" opacity="0.45" />' +
+              '</g>' +
+            '</svg>'
+          );
+        }
+
+        /* face === 'flat'（平面／正面） */
+        return (
+          '<svg width="' + w + '" height="' + h + '" viewBox="0 0 100 116" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+            '<defs>' +
+              '<linearGradient id="' + gradId + '" x1="15%" y1="10%" x2="85%" y2="90%">' +
+                '<stop offset="0%" stop-color="#FFF6E2" />' +
+                '<stop offset="100%" stop-color="#EFE0BF" />' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<g ' + mirrorTransform + '>' +
+              '<ellipse cx="52" cy="106" rx="28" ry="6" fill="#7D4F28" opacity="0.2" />' +
+              '<path d="M68 12 C22 23, 14 76, 53 100 C43 74, 47 39, 68 12 Z" ' +
+                    'fill="url(#' + gradId + ')" stroke="#9E1A15" stroke-width="3.5" stroke-linejoin="round" />' +
+              '<path d="M56 26 C44 42, 41 64, 49 84" fill="none" stroke="#DFC89E" stroke-width="1.8" stroke-linecap="round" />' +
+              '<path d="M46 36 C36 50, 35 66, 42 79" fill="none" stroke="#DFC89E" stroke-width="1.5" stroke-linecap="round" />' +
+              '<path d="M38 49 C33 58, 33 67, 38 74" fill="none" stroke="#DFC89E" stroke-width="1.2" stroke-linecap="round" />' +
+            '</g>' +
+          '</svg>'
+        );
+      }
+
+      /**
+       * 生成成對的紅桮 HTML（含獨立漸層 ID、動畫與可選的正反面標籤）
+       * @param {'convex'|'flat'} leftFace  左片面相
+       * @param {'convex'|'flat'} rightFace 右片面相
+       * @param {string} uidPrefix          唯一 ID 前綴（如 's1-toss-1', 's3-toss-2', 'modal-im'）
+       * @param {{ size?: number, animate?: boolean, showLabels?: boolean }} [opts]
+       */
+      function createPuePairSVG(leftFace, rightFace, uidPrefix, opts) {
+        const cfg = opts || {};
+        const size = cfg.size || 100;
+        const animate = Boolean(cfg.animate);
+        const showLabels = Boolean(cfg.showLabels);
+
+        const leftGradId = uidPrefix + '-L-' + leftFace;
+        const rightGradId = uidPrefix + '-R-' + rightFace;
+
+        const leftCls = animate ? 'pue-svg-shell pue-anim-left' : 'pue-svg-shell';
+        const rightCls = animate ? 'pue-svg-shell pue-anim-right' : 'pue-svg-shell';
+
+        const leftPill = showLabels
+          ? '<span class="pue-face-pill ' + (leftFace === 'convex' ? 'is-convex' : 'is-flat') + '">' +
+              (leftFace === 'convex' ? '凸面 (反)' : '平面 (正)') +
+            '</span>'
+          : '';
+
+        const rightPill = showLabels
+          ? '<span class="pue-face-pill ' + (rightFace === 'convex' ? 'is-convex' : 'is-flat') + '">' +
+              (rightFace === 'convex' ? '凸面 (反)' : '平面 (正)') +
+            '</span>'
+          : '';
+
+        return (
+          '<div class="pue-pair-row">' +
+            '<div class="pue-unit">' +
+              '<div class="' + leftCls + '">' + buildSinglePuePieceSVG(leftFace, false, leftGradId, size) + '</div>' +
+              leftPill +
+            '</div>' +
+            '<div class="pue-unit">' +
+              '<div class="' + rightCls + '">' + buildSinglePuePieceSVG(rightFace, true, rightGradId, size) + '</div>' +
+              rightPill +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      /** 小百科專用：倚桮（khiā-pue）兩片立起來的深紅凸面紅桮 */
+      function createStandingPueSVG(uidPrefix) {
+        const g1 = uidPrefix + '-stand-L';
+        const g2 = uidPrefix + '-stand-R';
+        return (
+          '<svg width="152" height="84" viewBox="0 0 156 86" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+            '<defs>' +
+              '<linearGradient id="' + g1 + '" x1="0%" y1="0%" x2="100%" y2="100%">' +
+                '<stop offset="0%" stop-color="#D62822" />' +
+                '<stop offset="55%" stop-color="#A81712" />' +
+                '<stop offset="100%" stop-color="#690B08" />' +
+              '</linearGradient>' +
+              '<linearGradient id="' + g2 + '" x1="0%" y1="0%" x2="100%" y2="100%">' +
+                '<stop offset="0%" stop-color="#D62822" />' +
+                '<stop offset="55%" stop-color="#A81712" />' +
+                '<stop offset="100%" stop-color="#690B08" />' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<ellipse cx="50" cy="68" rx="36" ry="7" fill="#7D4F28" opacity="0.24" />' +
+            '<ellipse cx="106" cy="73" rx="36" ry="7" fill="#7D4F28" opacity="0.24" />' +
+            '<path d="M16 64 C23 26, 75 26, 84 64 Z" fill="url(#' + g1 + ')" stroke="#4A0806" stroke-width="2.8" stroke-linejoin="round" />' +
+            '<path d="M31 55 C40 39, 60 39, 70 54" fill="none" stroke="#F26A63" stroke-width="2.6" stroke-linecap="round" opacity="0.45" />' +
+            '<path d="M70 69 C77 31, 129 31, 138 69 Z" fill="url(#' + g2 + ')" stroke="#4A0806" stroke-width="2.8" stroke-linejoin="round" />' +
+            '<path d="M85 60 C94 44, 114 44, 124 59" fill="none" stroke="#F26A63" stroke-width="2.6" stroke-linecap="round" opacity="0.45" />' +
+          '</svg>'
+        );
+      }
+
+      /** 依跋桮結果取得左右兩片面相 */
+      function getFacesByOutcome(outcome) {
+        if (outcome === 'siunn') {
+          return { left: 'flat', right: 'convex' };
+        }
+        if (outcome === 'tshio') {
+          return { left: 'flat', right: 'flat' };
+        }
+        /* 陰桮／無桮（im）與待機狀態：兩片皆深紅凸面 */
+        return { left: 'convex', right: 'convex' };
+      }
+
+      /* =====================================================================
+         4. Web Audio API 合成音效（木桮清脆敲擊、籤筒摵動聲、柔和古風鈴音）
+         ===================================================================== */
+      let audioCtx = null;
+
+      function ensureAudioCtx() {
+        if (!state.soundEnabled) return null;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function synthWoodClack(delaySec, freqHz, peakVol) {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        try {
+          const t = ctx.currentTime + delaySec;
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freqHz, t);
+          osc.frequency.exponentialRampToValueAtTime(freqHz * 0.42, t + 0.085);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(freqHz * 1.45, t);
+          filter.Q.setValueAtTime(2.8, t);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(peakVol, t + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(t);
+          osc.stop(t + 0.12);
+        } catch (err) {
+          // 忽略裝置音訊政策例外
+        }
+      }
+
+      function playPueClackSFX() {
+        synthWoodClack(0.32, 610, 0.34);
+        synthWoodClack(0.45, 760, 0.28);
+        synthWoodClack(0.57, 530, 0.22);
+        synthWoodClack(0.68, 690, 0.14);
+      }
+
+      function playTubeShakeSFX() {
+        synthWoodClack(0, 900 + Math.random() * 240, 0.14);
+        synthWoodClack(0.065, 1180 + Math.random() * 240, 0.11);
+      }
+
+      function playTempleBellSFX() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        try {
+          const freqs = [523.25, 659.25, 783.99, 1046.5];
+          freqs.forEach(function (hz, idx) {
+            const t = ctx.currentTime + idx * 0.09;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(hz, t);
+
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.16, t + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.54);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.56);
+          });
+        } catch (err) {
+          // 忽略裝置音訊政策例外
+        }
+      }
+
+      function playButtonTickSFX() {
+        synthWoodClack(0, 760, 0.11);
+      }
+
+      /* =====================================================================
+         5. 防卡關跋桮機率控制（連續非象桮次數絕不超過 3 次）
+         ===================================================================== */
+      function rollPueOutcome() {
+        if (state.nonSiunnStreak >= 3) {
+          state.nonSiunnStreak = 0;
+          return 'siunn';
+        }
+        const r = Math.random();
+        if (r < 0.50) {
+          state.nonSiunnStreak = 0;
+          return 'siunn';
+        }
+        if (r < 0.75) {
+          state.nonSiunnStreak += 1;
+          return 'tshio';
+        }
+        state.nonSiunnStreak += 1;
+        return 'im';
+      }
+
+      /** 結果標題區：漢字與台羅分離呈現，保持漢字完全水平對齊 */
+      function buildOutcomeHeadHTML(outcome) {
+        if (outcome === 'siunn') {
+          return (
+            '<span class="result-hanzi">🎉 象桮</span>' +
+            '<span class="tl-block-pinyin">siūnn-pue</span>'
+          );
+        }
+        if (outcome === 'tshio') {
+          return (
+            '<span class="result-hanzi">😊 笑桮</span>' +
+            '<span class="tl-block-pinyin">tshiò-pue</span>'
+          );
+        }
+        return (
+          '<span class="result-hanzi">🙏 陰桮／無桮</span>' +
+          '<span class="tl-block-pinyin">im-pue / bô-pue</span>'
+        );
+      }
+
+      /* =====================================================================
+         6. DOM 參照與關卡切換
+         ===================================================================== */
+      const el = {
+        btnTopHome: document.getElementById('btnTopHome'),
+        btnOpenWiki: document.getElementById('btnOpenWiki'),
+        btnToggleSound: document.getElementById('btnToggleSound'),
+        stepperNav: document.getElementById('stepperNav'),
+        stepDots: [
+          null,
+          document.getElementById('stepDot1'),
+          document.getElementById('stepDot2'),
+          document.getElementById('stepDot3'),
+          document.getElementById('stepDot4')
+        ],
+        views: [
+          document.getElementById('stage0'),
+          document.getElementById('stage1'),
+          document.getElementById('stage2'),
+          document.getElementById('stage3'),
+          document.getElementById('stage4')
+        ],
+
+        // Home
+        btnStartGame: document.getElementById('btnStartGame'),
+
+        // Stage 1
+        btnPueStage1: document.getElementById('btnPueStage1'),
+        pueContainer1: document.getElementById('pueContainer1'),
+        resultBanner1: document.getElementById('resultBanner1'),
+        resultHead1: document.getElementById('resultHead1'),
+        resultBody1: document.getElementById('resultBody1'),
+        btnToss1: document.getElementById('btnToss1'),
+        btnRetry1: document.getElementById('btnRetry1'),
+        btnToStage2: document.getElementById('btnToStage2'),
+
+        // Stage 2
+        stage2Prompt: document.getElementById('stage2Prompt'),
+        btnTubeTap: document.getElementById('btnTubeTap'),
+        tubeSvgWrap: document.getElementById('tubeSvgWrap'),
+        shakeBtnWrap: document.getElementById('shakeBtnWrap'),
+        btnShakeTube: document.getElementById('btnShakeTube'),
+        shakeProgressBox: document.getElementById('shakeProgressBox'),
+        shakeSecLabel: document.getElementById('shakeSecLabel'),
+        shakeBarFill: document.getElementById('shakeBarFill'),
+        droppedStickBox: document.getElementById('droppedStickBox'),
+        droppedStickLabel: document.getElementById('droppedStickLabel'),
+        droppedStickHint: document.getElementById('droppedStickHint'),
+        btnToStage3: document.getElementById('btnToStage3'),
+
+        // Stage 3
+        stage3NumTitle: document.getElementById('stage3NumTitle'),
+        btnGlowStick: document.getElementById('btnGlowStick'),
+        stage3StickText: document.getElementById('stage3StickText'),
+        glowStickCue: document.getElementById('glowStickCue'),
+        btnPueStage3: document.getElementById('btnPueStage3'),
+        pueContainer3: document.getElementById('pueContainer3'),
+        resultBanner3: document.getElementById('resultBanner3'),
+        resultHead3: document.getElementById('resultHead3'),
+        resultBody3: document.getElementById('resultBody3'),
+        btnToss3: document.getElementById('btnToss3'),
+        btnBackToTube: document.getElementById('btnBackToTube'),
+
+        // Stage 4
+        slipRtlNum: document.getElementById('slipRtlNum'),
+        slipVerticalContent: document.getElementById('slipVerticalContent'),
+        modernTitleBadge: document.getElementById('modernTitleBadge'),
+        modernHerbList: document.getElementById('modernHerbList'),
+        modernUsageText: document.getElementById('modernUsageText'),
+        modernPositiveNote: document.getElementById('modernPositiveNote'),
+        btnDrawAnother: document.getElementById('btnDrawAnother'),
+        btnReturnHome4: document.getElementById('btnReturnHome4'),
+
+        // Wiki Modal
+        wikiModal: document.getElementById('wikiModal'),
+        btnWikiCloseX: document.getElementById('btnWikiCloseX'),
+        btnWikiCloseDone: document.getElementById('btnWikiCloseDone'),
+        wikiImgSiunn: document.getElementById('wikiImgSiunn'),
+        wikiImgTshio: document.getElementById('wikiImgTshio'),
+        wikiImgIm: document.getElementById('wikiImgIm'),
+        wikiImgKhia: document.getElementById('wikiImgKhia')
+      };
+
+      function clearShakeTimers() {
+        if (state.shakeRafId) {
+          cancelAnimationFrame(state.shakeRafId);
+          state.shakeRafId = null;
+        }
+        if (state.shakeSoundTimer) {
+          clearInterval(state.shakeSoundTimer);
+          state.shakeSoundTimer = null;
+        }
+      }
+
+      function updateStepper(stageIndex) {
+        if (stageIndex === 0) {
+          el.stepperNav.classList.add('hidden');
+          el.btnTopHome.classList.add('hidden');
+          return;
+        }
+        el.stepperNav.classList.remove('hidden');
+        el.btnTopHome.classList.remove('hidden');
+
+        for (let i = 1; i <= 4; i++) {
+          const item = el.stepDots[i];
+          item.classList.remove('is-active', 'is-done');
+          if (i < stageIndex) {
+            item.classList.add('is-done');
+          } else if (i === stageIndex) {
+            item.classList.add('is-active');
+          }
+        }
+      }
+
+      function goToStage(idx) {
+        clearShakeTimers();
+        state.stage = idx;
+        state.isBusy = false;
+
+        el.views.forEach(function (sec, i) {
+          if (i === idx) {
+            sec.classList.remove('hidden');
+          } else {
+            sec.classList.add('hidden');
+          }
+        });
+
+        updateStepper(idx);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      /* =====================================================================
+         7. 第一關 · 誠心跋桮
+         ===================================================================== */
+      function enterStage1() {
+        state.stage1Done = false;
+        state.nonSiunnStreak = 0;
+
+        el.btnPueStage1.disabled = false;
+        el.btnToss1.disabled = false;
+        el.btnToss1.classList.remove('hidden');
+        el.btnRetry1.classList.add('hidden');
+        el.btnToStage2.classList.add('hidden');
+        el.resultBanner1.classList.add('hidden');
+
+        // 待機狀態：顯示一對飽滿深紅凸面的紅桮
+        state.tossCounter += 1;
+        el.pueContainer1.innerHTML = createPuePairSVG(
+          'convex',
+          'convex',
+          's1-idle-' + state.tossCounter,
+          { size: 100, animate: false, showLabels: false }
+        );
+
+        goToStage(1);
+      }
+
+      function runStage1Toss() {
+        if (state.isBusy || state.stage1Done) return;
+        state.isBusy = true;
+
+        el.btnPueStage1.disabled = true;
+        el.btnToss1.disabled = true;
+        el.btnRetry1.classList.add('hidden');
+        el.btnToStage2.classList.add('hidden');
+        el.resultBanner1.classList.add('hidden');
+
+        const outcome = rollPueOutcome();
+        const faces = getFacesByOutcome(outcome);
+        state.tossCounter += 1;
+
+        el.pueContainer1.innerHTML = createPuePairSVG(
+          faces.left,
+          faces.right,
+          's1-toss-' + state.tossCounter,
+          { size: 100, animate: true, showLabels: true }
+        );
+        playPueClackSFX();
+
+        setTimeout(function () {
+          state.isBusy = false;
+          el.resultBanner1.classList.remove('hidden', 'res-siunn', 'res-tshio', 'res-im');
+          el.btnToss1.classList.add('hidden');
+
+          if (outcome === 'siunn') {
+            state.stage1Done = true;
+            playTempleBellSFX();
+            el.resultBanner1.classList.add('res-siunn');
+            el.resultHead1.innerHTML = buildOutcomeHeadHTML('siunn');
+            el.resultBody1.textContent = '一正一反，神明應允矣！恭喜過關，歡迎前往籤筒抽藥籤。';
+            el.btnToStage2.classList.remove('hidden');
+          } else if (outcome === 'tshio') {
+            el.resultBanner1.classList.add('res-tshio');
+            el.resultHead1.innerHTML = buildOutcomeHeadHTML('tshio');
+            el.resultBody1.textContent = '兩面朝上，請求表達不清，抑是神明主意未定，因此微笑以對。請誠心整理想法後閣跋一擺！';
+            el.btnPueStage1.disabled = false;
+            el.btnRetry1.classList.remove('hidden');
+          } else {
+            el.resultBanner1.classList.add('res-im');
+            el.resultHead1.innerHTML = buildOutcomeHeadHTML('im');
+            el.resultBody1.textContent = '兩面朝下，表示神明不應允。請放輕鬆，誠心整理想法後閣跋一擺！';
+            el.btnPueStage1.disabled = false;
+            el.btnRetry1.classList.remove('hidden');
+          }
+        }, 820);
+      }
+
+      /* =====================================================================
+         8. 第二關 · 摵筒抽籤（上下劇烈摵動 3 秒後落出一支藥籤）
+         ===================================================================== */
+      function enterStage2(resetStreak) {
+        clearShakeTimers();
+        if (resetStreak) {
+          state.nonSiunnStreak = 0;
+        }
+        state.selectedSlip = null;
+
+        el.stage2Prompt.innerHTML =
+          '請點籤筒<span class="tl-word" data-tl="tshi̍k">摵</span> 3 秒，等一支藥籤對籤筒落出來！';
+        el.btnTubeTap.disabled = false;
+        el.btnTubeTap.classList.remove('hidden');
+        el.tubeSvgWrap.classList.remove('tube-shaking');
+        el.shakeBtnWrap.classList.remove('hidden');
+        el.btnShakeTube.disabled = false;
+
+        el.shakeProgressBox.classList.add('hidden');
+        el.shakeBarFill.style.width = '0%';
+        el.shakeSecLabel.textContent = '3 秒';
+        el.droppedStickBox.classList.add('hidden');
+
+        goToStage(2);
+      }
+
+      function runStage2Shake() {
+        if (state.isBusy) return;
+        state.isBusy = true;
+
+        el.btnTubeTap.disabled = true;
+        el.btnShakeTube.disabled = true;
+        el.shakeBtnWrap.classList.add('hidden');
+        el.tubeSvgWrap.classList.add('tube-shaking');
+        el.shakeProgressBox.classList.remove('hidden');
+        el.stage2Prompt.textContent = '誠心摵籤筒中，請靜候 3 秒⋯⋯';
+
+        const durationMs = 3000;
+        const startTime = performance.now();
+
+        playTubeShakeSFX();
+        state.shakeSoundTimer = setInterval(function () {
+          playTubeShakeSFX();
+        }, 215);
+
+        function tick(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / durationMs, 1);
+          const remainSec = Math.max(Math.ceil((durationMs - elapsed) / 1000), 1);
+
+          el.shakeBarFill.style.width = (progress * 100).toFixed(1) + '%';
+          el.shakeSecLabel.textContent = (progress >= 1 ? '0 秒' : remainSec + ' 秒');
+
+          if (progress < 1) {
+            state.shakeRafId = requestAnimationFrame(tick);
+          } else {
+            clearShakeTimers();
+            el.tubeSvgWrap.classList.remove('tube-shaking');
+            el.shakeProgressBox.classList.add('hidden');
+            el.btnTubeTap.classList.add('hidden');
+
+            const pickIdx = Math.floor(Math.random() * ORACLE_SLIPS.length);
+            state.selectedSlip = ORACLE_SLIPS[pickIdx];
+            state.isBusy = false;
+
+            el.droppedStickLabel.textContent = state.selectedSlip.simpleNum;
+            el.droppedStickHint.textContent =
+              '✨ 藥籤已經對籤筒落出來矣！你抽著【' + state.selectedSlip.simpleNum + '】，請跋桮確認籤號。';
+            el.stage2Prompt.textContent = '一支藥籤已經對籤筒落出來囉！';
+            el.droppedStickBox.classList.remove('hidden');
+
+            playTempleBellSFX();
+          }
+        }
+
+        state.shakeRafId = requestAnimationFrame(tick);
+      }
+
+      /* =====================================================================
+         9. 第三關 · 跋桮確認籤號
+         ===================================================================== */
+      function enterStage3() {
+        if (!state.selectedSlip) {
+          enterStage2(false);
+          return;
+        }
+        state.stage3Done = false;
+
+        el.stage3NumTitle.textContent = '【' + state.selectedSlip.simpleNum + '】';
+        el.stage3StickText.textContent = state.selectedSlip.simpleNum;
+
+        el.btnGlowStick.disabled = true;
+        el.btnGlowStick.classList.remove('is-glowing');
+        el.glowStickCue.classList.add('hidden');
+
+        el.btnPueStage3.disabled = false;
+        el.btnToss3.disabled = false;
+        el.btnToss3.classList.remove('hidden');
+        el.btnBackToTube.classList.add('hidden');
+        el.resultBanner3.classList.add('hidden');
+
+        // 待機狀態：兩片飽滿深紅凸面紅桮
+        state.tossCounter += 1;
+        el.pueContainer3.innerHTML = createPuePairSVG(
+          'convex',
+          'convex',
+          's3-idle-' + state.tossCounter,
+          { size: 96, animate: false, showLabels: false }
+        );
+
+        goToStage(3);
+      }
+
+      function runStage3Toss() {
+        if (state.isBusy || state.stage3Done) return;
+        state.isBusy = true;
+
+        el.btnPueStage3.disabled = true;
+        el.btnToss3.disabled = true;
+        el.btnBackToTube.classList.add('hidden');
+        el.resultBanner3.classList.add('hidden');
+
+        const outcome = rollPueOutcome();
+        const faces = getFacesByOutcome(outcome);
+        state.tossCounter += 1;
+
+        el.pueContainer3.innerHTML = createPuePairSVG(
+          faces.left,
+          faces.right,
+          's3-toss-' + state.tossCounter,
+          { size: 96, animate: true, showLabels: true }
+        );
+        playPueClackSFX();
+
+        setTimeout(function () {
+          state.isBusy = false;
+          el.resultBanner3.classList.remove('hidden', 'res-siunn', 'res-tshio', 'res-im');
+          el.btnToss3.classList.add('hidden');
+
+          if (outcome === 'siunn') {
+            state.stage3Done = true;
+            playTempleBellSFX();
+
+            el.resultBanner3.classList.add('res-siunn');
+            el.resultHead3.innerHTML = buildOutcomeHeadHTML('siunn');
+            el.resultBody3.textContent = '一正一反，神明應允矣！點發光的藥籤，拍開你的傳統心靈藥籤！';
+
+            // 藥籤發出溫暖金光並跳動，開放點選進入第四關
+            el.btnGlowStick.disabled = false;
+            el.btnGlowStick.classList.add('is-glowing');
+            el.glowStickCue.classList.remove('hidden');
+          } else if (outcome === 'tshio') {
+            el.resultBanner3.classList.add('res-tshio');
+            el.resultHead3.innerHTML = buildOutcomeHeadHTML('tshio');
+            el.resultBody3.textContent = '兩面朝上，神明微笑以對。💛 這支籤猶未是上適合你的，神明欲幫你換一支喔！請轉去籤筒重抽。';
+            el.btnBackToTube.classList.remove('hidden');
+          } else {
+            /* 陰桮／無桮：左、右兩片皆為完全相同的深紅色凸面 */
+            el.resultBanner3.classList.add('res-im');
+            el.resultHead3.innerHTML = buildOutcomeHeadHTML('im');
+            el.resultBody3.textContent = '兩面朝下，表示神明不應允。💛 這支籤猶未是上適合你的，神明欲幫你換一支喔！請轉去籤筒重抽。';
+            el.btnBackToTube.classList.remove('hidden');
+          }
+        }, 820);
+      }
+
+      /* =====================================================================
+         10. 第四關 · 傳統仿古心靈藥籤與現代解籤暖心卡
+         ===================================================================== */
+      function enterStage4() {
+        if (!state.selectedSlip) return;
+        const slip = state.selectedSlip;
+        playTempleBellSFX();
+
+        // 左側：傳統仿古粉紅藥籤紙
+        el.slipRtlNum.textContent = slip.rtlFormalNum;
+
+        let verticalHtml = '';
+        slip.herbs.forEach(function (item) {
+          verticalHtml +=
+            '<div class="slip-v-line">' +
+              '<span class="slip-v-herb">' + item.name + '</span>' +
+              '<span class="slip-v-dose">' + item.dose + '</span>' +
+            '</div>';
+        });
+        verticalHtml += '<div class="slip-v-usage">' + slip.usage + '</div>';
+        el.slipVerticalContent.innerHTML = verticalHtml;
+
+        // 右側：現代橫書暖心解籤卡
+        el.modernTitleBadge.textContent = slip.formalNum + '【' + slip.remedy + '】';
+
+        let herbsHtml = '';
+        slip.herbs.forEach(function (item) {
+          herbsHtml +=
+            '<li class="modern-herb-pill">' +
+              '<span class="modern-herb-name">' + item.name + '</span>' +
+              '<span class="modern-herb-dose">' + item.dose + '</span>' +
+            '</li>';
+        });
+        el.modernHerbList.innerHTML = herbsHtml;
+        el.modernUsageText.textContent = slip.usage;
+        el.modernPositiveNote.textContent = slip.note;
+
+        goToStage(4);
+      }
+
+      /* =====================================================================
+         11. 初始化桮形小百科（共用 createPuePairSVG，確保四種桮形色彩一致）
+         ===================================================================== */
+      function renderWikiSVGs() {
+        el.wikiImgSiunn.innerHTML = createPuePairSVG('flat', 'convex', 'modal-siunn', {
+          size: 64,
+          animate: false,
+          showLabels: true
+        });
+        el.wikiImgTshio.innerHTML = createPuePairSVG('flat', 'flat', 'modal-tshio', {
+          size: 64,
+          animate: false,
+          showLabels: true
+        });
+        el.wikiImgIm.innerHTML = createPuePairSVG('convex', 'convex', 'modal-im', {
+          size: 64,
+          animate: false,
+          showLabels: true
+        });
+        el.wikiImgKhia.innerHTML = createStandingPueSVG('modal-khia');
+      }
+
+      function openWikiModal() {
+        playButtonTickSFX();
+        el.wikiModal.classList.remove('hidden');
+      }
+
+      function closeWikiModal() {
+        playButtonTickSFX();
+        el.wikiModal.classList.add('hidden');
+      }
+
+      /* =====================================================================
+         12. 綁定事件（完整支援滑鼠與 iPad 觸控）
+         ===================================================================== */
+      el.btnToggleSound.addEventListener('click', function () {
+        state.soundEnabled = !state.soundEnabled;
+        el.btnToggleSound.setAttribute('aria-pressed', String(state.soundEnabled));
+        if (state.soundEnabled) {
+          el.btnToggleSound.textContent = '🔊 音效開';
+          el.btnToggleSound.classList.add('sound-active');
+          playButtonTickSFX();
+        } else {
+          el.btnToggleSound.textContent = '🔇 音效關';
+          el.btnToggleSound.classList.remove('sound-active');
+        }
+      });
+
+      el.btnOpenWiki.addEventListener('click', openWikiModal);
+      el.btnWikiCloseX.addEventListener('click', closeWikiModal);
+      el.btnWikiCloseDone.addEventListener('click', closeWikiModal);
+      el.wikiModal.addEventListener('click', function (evt) {
+        if (evt.target === el.wikiModal) closeWikiModal();
+      });
+      document.addEventListener('keydown', function (evt) {
+        if (evt.key === 'Escape' && !el.wikiModal.classList.contains('hidden')) {
+          closeWikiModal();
+        }
+      });
+
+      el.btnTopHome.addEventListener('click', function () {
+        playButtonTickSFX();
+        goToStage(0);
+      });
+
+      el.btnStartGame.addEventListener('click', function () {
+        playButtonTickSFX();
+        enterStage1();
+      });
+
+      // Stage 1
+      el.btnPueStage1.addEventListener('click', runStage1Toss);
+      el.btnToss1.addEventListener('click', runStage1Toss);
+      el.btnRetry1.addEventListener('click', runStage1Toss);
+      el.btnToStage2.addEventListener('click', function () {
+        playButtonTickSFX();
+        enterStage2(true);
+      });
+
+      // Stage 2
+      el.btnTubeTap.addEventListener('click', runStage2Shake);
+      el.btnShakeTube.addEventListener('click', runStage2Shake);
+      el.btnToStage3.addEventListener('click', function () {
+        playButtonTickSFX();
+        enterStage3();
+      });
+
+      // Stage 3
+      el.btnPueStage3.addEventListener('click', runStage3Toss);
+      el.btnToss3.addEventListener('click', runStage3Toss);
+      el.btnBackToTube.addEventListener('click', function () {
+        playButtonTickSFX();
+        // 轉去籤筒重抽時保留連續非象桮計數，確保連續非象桮絕不超過 3 次
+        enterStage2(false);
+      });
+      el.btnGlowStick.addEventListener('click', function () {
+        if (!state.stage3Done) return;
+        enterStage4();
+      });
+
+      // Stage 4
+      el.btnDrawAnother.addEventListener('click', function () {
+        playButtonTickSFX();
+        enterStage2(true);
+      });
+      el.btnReturnHome4.addEventListener('click', function () {
+        playButtonTickSFX();
+        goToStage(0);
+      });
+
+      /* 啟動初始化 */
+      window.addEventListener('DOMContentLoaded', function () {
+        renderWikiSVGs();
+        goToStage(0);
+      });
+    })();
+  </script>
+</body>
+</html>
